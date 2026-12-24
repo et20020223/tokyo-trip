@@ -1,6 +1,6 @@
 # 東京冬旅
 
-[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
+[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
 
 2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與時刻為規劃資料，不會即時更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
 

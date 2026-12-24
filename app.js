@@ -35,7 +35,7 @@ function notify(message) {
   timer = setTimeout(() => $("#toast").classList.remove("show"), 2000);
 }
 const guideButton = (key) =>
-  `<button class="go" data-route="${key}">${icon("train", 17)}搭車攻略${icon("right", 14)}</button>`;
+  `<button class="go" data-route="${key}">${icon("train", 17)}${airportTrains[key] ? "班次與攻略" : "搭車攻略"}${icon("right", 14)}</button>`;
 function item(d, j) {
   const [time, title, desc, img, q, key, source, other] = days[d][4][j],
     id = d + "-" + j;
@@ -110,7 +110,7 @@ function travelInfo() {
       (
         b,
       ) => `<section class="side"><h3>${icon("plane")}${b ? "回程・日本 → 台灣" : "去程・台灣 → 日本"}</h3>${flights(b)}
- <p>${b ? "1/3 15:40 起可手機報到。建議 1/5 最晚 12:40 到成田第二航廈 3 樓。若有托運行李，請至星宇櫃檯辦理。" : "入境領完行李前往 B1。京成直通若未恢復，搭 JR 成田特快至東京站轉車。"}</p>
+ <p>${b ? "1/3 15:40 起可手機報到。建議 1/5 最晚 12:40 到成田第二航廈 3 樓。若有托運行李，請至星宇櫃檯辦理。" : "領完行李到 B1。可搭 JR 快速直達馬喰町，或搭 N’EX 到東京站轉車。"}</p>
  <div class="actions">${guideButton(b ? "departure" : "arrival")}${official(b ? "jx" : "peach")}</div></section>`,
     )
     .join("")}${stay()}</div>`;
@@ -129,7 +129,12 @@ function favorites() {
 function render() {
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
-  view = ["saved", "rail", "info"].includes(hash) ? hash : "day";
+  const airportLink = ["arrival", "departure"].includes(hash);
+  view = airportLink
+    ? "rail"
+    : ["saved", "rail", "info"].includes(hash)
+      ? hash
+      : "day";
   if (view === "day")
     current = /^day-[1-6]$/.test(hash) ? +hash.slice(-1) - 1 : 0;
   document.body.dataset.view = view;
@@ -155,25 +160,88 @@ function render() {
     (view === "day"
       ? days[current][0] + " " + days[current][2]
       : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
+  if (airportLink) openGuide(hash);
+}
+function ride(line, dir) {
+  const codes = [].concat(line);
+  const colors = codes.map((k) => rail[k][1]);
+  const stripe =
+    colors.length === 1
+      ? colors[0]
+      : "linear-gradient(to bottom," +
+        colors
+          .map(
+            (color, i) =>
+              color +
+              " " +
+              (i * 100) / colors.length +
+              "% " +
+              ((i + 1) * 100) / colors.length +
+              "%",
+          )
+          .join(",") +
+        ")";
+  return `<div class="leg ${line === "W" ? "dashed" : ""}" style="--stripe:${stripe}">${icon(line === "W" ? "walk" : "train", 21)}<span>${codes.map((k) => rail[k][0]).join(" → ")}<b>${dir}</b></span></div>`;
 }
 function diagram(stops) {
   return stops
     .map(
-      (
-        { name, action, note, line, dir },
-        i,
-      ) => `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div>
- <p>${note}</p>${line ? `<div class="leg ${line === "W" ? "dashed" : ""}" style="--line:${rail[line][1]}">${icon(line === "W" ? "walk" : "train", 21)}<span>${rail[line][0]}・${dir}</span></div>` : ""}</div>`,
+      ({ name, action, note, line, dir }, i) =>
+        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir) : ""}</div>`,
     )
     .join("");
+}
+function minutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return 60 * h + m;
+}
+function board(key, v) {
+  const back = key === "departure",
+    ks = v.label === "京成直通",
+    via = !!v.trips[0].connection;
+  const town = ks ? "淺草橋" : "馬喰町";
+  const t = v.trips[v.selected];
+  const headers = [
+    back ? town + "發" : "成田 T1 發",
+    via ? "東京站轉乘" : "車種",
+    back ? "成田 T2 到" : town + (ks ? "到" : "約到"),
+    back ? "剩餘時間" : via ? "特急終點" : "列車終點",
+  ];
+  const rows = v.trips
+    .map((r, i) => {
+      const slack = minutes("12:40") - minutes(r.to);
+      const train = via
+        ? `<span class="transfer">${r.arrive} → ${r.leave}<small>${r.train}</small></span>`
+        : ks
+          ? r.train
+          : "JR 快速";
+      const end = via ? r.nexEnd + "行" : ks ? r.end + "行" : r.train;
+      return `<button class="trainRow" data-trip="${i}" aria-pressed="${i === v.selected}"><strong>${r.from}</strong><span>${train}</span><strong>${r.to}</strong><span class="${back && slack < 20 ? "tight" : ""}">${back ? slack + " 分" : end}</span></button>`;
+    })
+    .join("");
+  const detail = via
+    ? `<p class="connection">${back ? `快速・${t.rapidEnd}行 → ${t.train}・成田空港行` : `${t.train}・${t.nexEnd}行 → 快速・${t.rapidEnd}行`}<br>東京站 ${t.arrive} 到、${t.leave} 發，轉乘 ${minutes(t.leave) - minutes(t.arrive)} 分鐘。</p>`
+    : back
+      ? '<p class="connection">列車終點為成田空港，請在前一站「空港第2ビル」下車。</p>'
+      : "";
+  return `<section class="board">
+ <div class="boardTitle"><strong>${back ? "1/5（二）平日" : "12/31（四）假日"}時刻</strong><small>點選班次更新下方攻略</small></div>
+ <div class="trainTable ${via ? "hasTransfer" : ""}"><div class="trainRow">${headers.map((h) => "<span>" + h + "</span>").join("")}</div>${rows}</div>
+ <small class="timing">${back ? "剩餘時間包含從月台走到 T2 三樓的時間，目標 12:40 到出境大廳。" : ks ? "MM622 預計 06:50 抵達，領完行李再選車次。" : "馬喰町以 JR 公布的發車時刻估算到站時間，下車後另需步行到飯店。"}</small>
+ ${back && minutes("12:40") - minutes(t.to) < 20 ? '<div class="caution">時間緊迫，建議選前一班，避免誤點或電梯排隊。</div>' : ""}
+ ${detail}
+ <div class="officialTimes">${ext(t.source, via ? "N’EX 時刻" : "官方停靠表")}${via ? ext(t.connection, "快速時刻") : ""}</div>
+ </section>`;
 }
 function phrases(say) {
   return `<div class="say"><small>可直接出示給店員或站務員</small>${say.map((s, i) => `<div><span lang="${i ? "en" : "ja"}">${s}</span><button data-copy>${icon("copy", 16)}複製</button></div>`).join("")}</div>`;
 }
-function openGuide(key, idx = 0) {
+function openGuide(key, idx = 0, keepPosition = false) {
   activeRoute = key;
+  const previousTop = dialog.scrollTop;
   const [title, from, to, variants] = routes[key],
-    r = variants[idx];
+    variant = variants[idx],
+    r = variant.trips ? variant.trips[variant.selected] : variant;
   const isAirport = key === "arrival" || key === "departure";
   const link =
     "https://www.google.com/maps/dir/?api=1&origin=" +
@@ -184,7 +252,8 @@ function openGuide(key, idx = 0) {
   guide.innerHTML = `<div class="modalTop"><div><small>搭車攻略</small><h2 id="routeTitle">${title}</h2></div><button data-close aria-label="關閉攻略">${icon("x", 24)}</button></div>
  <div class="inside">
  ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
- ${isAirport ? `<div class="caution">${icon("info", 18)}<span>搭京成前請確認已恢復直通。${official("keisei")}。</span></div>` : ""}
+ ${isAirport && idx === 1 ? `<div class="caution">${icon("info", 18)}<span>搭京成前請確認已恢復直通。${official("keisei")}。</span></div>` : ""}
+ ${isAirport ? board(key, variant) : ""}
  ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
  ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
  <section class="diagram"><h3>怎麼搭・車種、方向與轉乘</h3>${diagram(r.stops)}</section>
@@ -197,9 +266,15 @@ function openGuide(key, idx = 0) {
  <div class="actions sources">${(r.links || []).map(official).join("")}</div>
  </div>`;
   if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+  dialog.scrollTop = keepPosition ? previousTop : 0;
   if (variants.length > 1)
-    guide.querySelector("[aria-pressed=true]").focus({ preventScroll: true });
+    guide
+      .querySelector(
+        keepPosition
+          ? "[data-trip][aria-pressed=true]"
+          : ".variants [aria-pressed=true]",
+      )
+      .focus({ preventScroll: true });
 }
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("button");
@@ -208,6 +283,13 @@ document.addEventListener("click", async (e) => {
   if (data.jump)
     guide.querySelector(data.jump).scrollIntoView({ block: "start" });
   if (data.route) openGuide(data.route);
+  if (data.trip !== undefined) {
+    const idx = Number(
+      guide.querySelector("[data-variant][aria-pressed=true]").dataset.variant,
+    );
+    airportTrains[activeRoute][idx].selected = Number(data.trip);
+    openGuide(activeRoute, idx, true);
+  }
   if (data.variant !== undefined) openGuide(activeRoute, +data.variant);
   if ("close" in data) dialog.close();
   if (data.save) {
@@ -242,6 +324,10 @@ document.addEventListener("click", async (e) => {
     el.innerHTML = icon("check", 16) + "已複製";
     setTimeout(() => (el.innerHTML = icon("copy", 16) + "複製"), 2000);
   }
+});
+dialog.addEventListener("close", () => {
+  if (!dialog.open && ["#arrival", "#departure"].includes(location.hash))
+    history.replaceState(null, "", "#rail");
 });
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) dialog.close();

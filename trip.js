@@ -10,19 +10,7 @@ const sources = {
     "淺草線運行資訊",
     "https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html",
   ],
-  access: [
-    "07:50 停靠站",
-    "https://norikae.keikyu.co.jp/transit/norikae/T7?d=1&date=&dw=2&sf=3007&slCode=679-0&tm=1011&tx=830100-1355-754H",
-  ],
   nex: ["N’EX 票務", "https://www.jreast.co.jp/multi/nex/tickets/"],
-  nex6: [
-    "N’EX 6 號",
-    "https://timetables.jreast.co.jp/2701/train/060/063291.html",
-  ],
-  nex19: [
-    "N’EX 19 號",
-    "https://timetables.jreast.co.jp/2612/train/035/038011.html",
-  ],
   yok: [
     "09:44 逗子行",
     "https://timetables.jreast.co.jp/2701/train/160/163561.html",
@@ -59,6 +47,7 @@ const rail = {
   KS: ["京成本線・押上線", "#005aaa"],
   SK: ["成田 Sky Access 線", "#f58220"],
   N: ["成田特快 N’EX", "#e60012"],
+  airportRapid: ["JR 成田線・總武線快速", "#0067c0"],
   JO: ["JR 總武線快速", "#0067c0"],
   Y: ["JR 橫須賀線", "#0067c0"],
   JB: ["JR 中央・總武線各站停車", "#ffd400"],
@@ -95,7 +84,7 @@ const shinjuku = stop(
   "上車",
   "找黃色 JB 標誌，搭各站停車。",
   "JB",
-  "御茶之水、新宿、三鷹方向",
+  "三鷹行或中野行",
 );
 const ticketOffice = [
   1,
@@ -129,257 +118,476 @@ const endAir = stop(
   "抵達",
   "目標最晚 12:40 到出境大廳。星宇 JX803 預計 15:40 起飛。",
 );
-const arrivalJR = {
-  label: "JR 備案",
-  note: "08:49 成田 T1 → 09:54 東京站，再轉總武線快速。若錯過預定班次，先詢問下一班可劃位的列車。",
-  stops: [
-    stop(
-      "成田機場 T1・B1",
-      "上車",
-      "08:49 發車。從 JR 閘口進站，找成田エクスプレス。",
-      "N",
-      "6 號・東京方向",
-    ),
-    stop(
-      "東京站 JO19",
-      "轉乘",
-      "09:54 抵達。不出站，依地下月台的總武線快速標示走。",
-      "JO",
-      "千葉方向・經新日本橋，搭 2 站",
-    ),
-    jrWalk,
-    home,
-  ],
-  steps: [
-    downstairs,
-    ticketOffice,
-    check,
-    [
-      3,
-      "搭 N’EX 到東京站",
-      "依車票找到座位，在東京站下車。行李放在視線內或行李架上。",
-    ],
-    [
-      6,
-      "轉藍色總武線快速",
-      "在地下月台確認列車停靠馬喰町。不要跟著黃色各站停車的指標走。",
-    ],
-  ],
-  say: [
-    "馬喰町まで行きたいです。東京駅までの成田エクスプレスの指定席をお願いします。",
-    "I’m going to Bakurocho. Could I reserve a seat on the Narita Express to Tokyo Station?",
-  ],
-  links: ["nex6", "nex", "apa"],
-};
-function arrivalKS(late) {
-  const from = late ? "08:20" : "07:50",
-    to = late ? "09:53" : "08:56";
+// Times are local. At intermediate JR stops the published time can be a departure.
+// N’EX itineraries include a separate rapid train on the city end of the journey.
+const jrTrain = (id) =>
+  "https://timetables.jreast.co.jp/2701/train/" + id + ".html";
+function rapid(back, from, to, dest, id) {
+  const title = back ? "成田空港" : dest;
   return {
-    label: from + " 京成",
-    note:
-      from +
-      " 成田 T1 → " +
-      to +
-      " 淺草橋。僅直通恢復後適用，進站前再次確認列車有停「浅草橋」。",
-    stops: [
-      stop(
-        "成田機場 T1・B1",
-        "上車",
-        from +
-          " 發車。" +
-          (late
-            ? "確認走京成本線、往押上方向。"
-            : "搭 Access 特急，往京急久里濱。"),
-        late ? "KS" : "SK",
-        late ? "京成船橋、青砥方向" : "Access 特急・經成田湯川",
-      ),
-      ...(late
-        ? []
-        : [
-            stop(
-              "京成高砂 KS10",
-              "直通",
-              "留在原車，繼續往青砥、押上。",
-              "KS",
-              "經青砥往押上",
-            ),
-          ]),
-      stop(
-        "押上 A20",
-        "直通",
-        "確認列車續行都營淺草線，不用換車。",
-        "A",
-        "往淺草、藏前、淺草橋",
-      ),
-      stop(
-        "淺草橋 A16",
-        "下車",
-        to + " 抵達。先經過淺草和藏前，看到「浅草橋」才下車。",
-        "W",
-        "由 A4 出口步行約 3 分鐘",
-      ),
-      home,
-    ],
-    steps: [
-      downstairs,
-      [
-        5,
-        "確認京成直通已恢復",
-        "查看電光看板或向站務員確認是否直達淺草橋。若暫停直通，切換上方「JR 備案」。",
-      ],
-      [
-        4,
-        "走京成閘門",
-        "可用交通 IC 卡進站。" +
-          (late
-            ? "走京成本線的驗票通道。"
-            : "依橘色成田 Sky Access 指標走，搭 Access 特急。") +
-          "不要搭往上野的 Skyliner。",
-      ],
-      [
-        5,
-        "在淺草橋下車",
-        "行經押上時留在原車。下車後從 A4 出口沿江戶通往北走。",
-      ],
-    ],
-    say: [
-      "この電車は乗り換えなしで浅草橋駅まで行きますか？",
-      "Does this train go directly to Asakusabashi Station?",
-    ],
-    links: late ? ["keisei", "toei", "apa"] : ["access", "keisei", "toei"],
+    from,
+    to,
+    train: title + "行",
+    source: jrTrain(id),
+    note: back
+      ? "馬喰町 11:19 發車的機場快速要到 12:41 才抵達，會超過目標時間。"
+      : "進站後找「快速」普通車廂，搭到馬喰町。",
+    stops: back
+      ? [
+          hotelStart,
+          stop(
+            "馬喰町 JO21",
+            "上車",
+            from + " 發車。選擇往成田空港的快速列車。",
+            "airportRapid",
+            "成田空港行",
+          ),
+          terminalStop(to),
+          endAir,
+        ]
+      : [
+          stop(
+            "成田機場 T1・B1",
+            "上車",
+            from + " 發車。從 JR 閘門進站，找「" + title + "」行快速。",
+            "airportRapid",
+            title + "行",
+          ),
+          bakuroStop(to),
+          home,
+        ],
+    steps: back
+      ? [
+          [
+            6,
+            "在馬喰町搭快速列車",
+            "確認終點是「成田空港」，只到「成田」的車不會進入機場。",
+          ],
+          [
+            4,
+            "留在原車直到第二航廈",
+            "認明「空港第2ビル」再下車，別坐過站到第一航廈。",
+          ],
+          toDepart,
+        ]
+      : [
+          downstairs,
+          [
+            4,
+            "從 JR 閘門進站",
+            "使用交通 IC 卡或一般乘車券。選擇快速列車普通車廂，不用購買 N’EX 特急券。",
+          ],
+          [6, "在馬喰町下車", "錦糸町的下一站就是馬喰町，出站後過橋前往飯店。"],
+        ],
+    say: back
+      ? [
+          "この快速は空港第２ビル駅まで乗り換えなしで行けますか？",
+          "Does this rapid train go directly to Narita Airport Terminal 2?",
+        ]
+      : [
+          "この快速は馬喰町駅に停まりますか？",
+          "Does this rapid train stop at Bakurocho?",
+        ],
+    links: back ? ["jr", "jx"] : ["jr", "apa"],
   };
 }
-const returnJR = {
-  label: "JR 備案",
-  note: "預留步行及東京站轉車時間。11:03 是東京站的發車時間，請提早從飯店出發。",
-  stops: [
-    stop(
-      "APA 淺草橋站北",
-      "出發",
-      "先退房，取回全部行李。",
-      "W",
-      "沿江戶通向南過橋，到 JR 馬喰町站",
-    ),
-    stop(
-      "馬喰町 JO21",
-      "上車",
-      "搭往東京的快速列車，預留時間取票與劃位。",
-      "JO",
-      "東京方向・搭 2 站",
-    ),
-    stop(
-      "東京站 JO19",
-      "轉乘",
-      "11:03 發車，確認指定席和列車方向。",
-      "N",
-      "19 號・成田機場方向",
-    ),
-    stop(
-      "空港第2ビル",
-      "下車",
-      "11:53 抵達。別坐到終點站第一航廈。",
-      "W",
-      "循第 2 航廈指標前往 3 樓",
-    ),
-    endAir,
-  ],
-  steps: [
-    [
-      6,
-      "從馬喰町搭快速列車",
-      "先確認已備妥成田特快車票。經新日本橋，在東京站下車。",
-    ],
-    check,
-    [
-      3,
-      "東京站轉搭 N’EX",
-      "看地下月台看板上的「成田空港」。確認 11:03 發車的第 19 號列車。",
-    ],
-    toDepart,
-  ],
-  say: [
-    "空港第２ビル駅まで、11時03分発の成田エクスプレスの指定席をお願いします。",
-    "Could I reserve a seat on the 11:03 Narita Express to Narita Airport Terminal 2?",
-  ],
-  links: ["nex19", "nex", "jx"],
-};
-function returnKS(late) {
-  const from = late ? "11:05" : "10:35",
-    to = late ? "12:26" : "11:45";
+const hotelStart = stop(
+  "APA 淺草橋站北",
+  "出發",
+  "先退房，取回全部行李。",
+  "W",
+  "沿江戶通向南過橋，到 JR 馬喰町站",
+);
+const bakuroStop = (to) => ({
+  ...jrWalk,
+  note: "約 " + to + " 下車。" + jrWalk.note,
+});
+const terminalStop = (to) =>
+  stop(
+    "空港第2ビル",
+    "下車",
+    to + " 抵達。別坐到終點站第一航廈。",
+    "W",
+    "循第 2 航廈指標前往 3 樓",
+  );
+function nex(back, no, from, arrive, leave, to, express, local) {
+  const ntime = back ? leave : from;
+  const end = back ? "空港第２ビル" : "東京";
+  const nexEnd = back
+    ? "成田空港"
+    : [6, 10].includes(no)
+      ? "大船／新宿"
+      : "新宿";
+  const rapidEnd = back
+    ? { 13: "久里浜", 15: "逗子", 17: "久里浜", 19: "東京", 21: "久里浜" }[no]
+    : no === 6
+      ? "成田空港"
+      : "千葉";
+  const service = "N’EX " + no + " 號";
   return {
-    label: from + " 京成",
-    note:
-      from +
-      " 淺草橋 → " +
-      to +
-      " 空港第2ビル。" +
-      (late
-        ? "到 12:40 只剩 14 分鐘上樓，行李多建議搭前一班。"
-        : "需確認京成直通已恢復。"),
-    stops: [
-      stop(
-        "APA 淺草橋站北",
-        "出發",
-        "退房，確認護照、行李與機票。",
-        "W",
-        "前往都營淺草橋站 A4 入口",
-      ),
-      stop(
-        "淺草橋 A16",
-        "上車",
-        from + " 發車，找「成田空港」行。",
-        "A",
-        "押上方向・成田空港行",
-      ),
-      stop(
-        "押上 A20",
-        "直通",
-        "直通班次不用下車，經青砥、京成船橋。",
-        "KS",
-        "往成田空港・經京成本線",
-      ),
-      stop(
-        "空港第2ビル KS41",
-        "下車",
-        to + " 抵達。這是終點前一站。",
-        "W",
-        "往第 2 航廈 3 樓出境大廳",
-      ),
-      endAir,
-    ],
-    steps: [
-      [
-        4,
-        "從都營淺草線進站",
-        "確認直通運行後，刷交通 IC 卡進站，找往押上的月台。",
-      ],
-      [
-        5,
-        "核對列車終點",
-        "目的地要顯示「成田空港」，只到京成成田的車無法直達航廈。",
-      ],
-      toDepart,
-    ],
+    from,
+    to,
+    arrive,
+    leave,
+    train: service,
+    nexEnd,
+    rapidEnd,
+    source: jrTrain(express),
+    connection: jrTrain(local),
+    note: back
+      ? "請先買好特急券，再搭快速到東京站。" + ntime + " 是東京站的發車時間。"
+      : "在東京站換車，轉乘時間已留在兩班車之間。若入境較久，請改選下一班有位子的列車。",
+    stops: back
+      ? [
+          hotelStart,
+          stop(
+            "馬喰町 JO21",
+            "上車",
+            from + " 發車。搭往東京的快速列車。",
+            "JO",
+            rapidEnd + "行・搭 2 站",
+          ),
+          stop(
+            "東京站 JO19",
+            "轉乘",
+            arrive + " 到站，轉 " + leave + " 發車的 " + service + "。",
+            "N",
+            no + " 號・" + nexEnd + "行",
+          ),
+          terminalStop(to),
+          endAir,
+        ]
+      : [
+          stop(
+            "成田機場 T1・B1",
+            "上車",
+            from + " 發車。從 JR 閘口進站，找成田エクスプレス。",
+            "N",
+            no + " 號・" + nexEnd + "行",
+          ),
+          stop(
+            "東京站 JO19",
+            "轉乘",
+            arrive + " 到站，不出站。轉 " + leave + " 發車的總武線快速。",
+            "JO",
+            rapidEnd + "行・搭 2 站",
+          ),
+          bakuroStop(to),
+          home,
+        ],
+    steps: back
+      ? [
+          [
+            6,
+            "從馬喰町搭快速列車",
+            "先備妥成田特快車票。經新日本橋，在東京站下車。",
+          ],
+          check,
+          [
+            3,
+            "東京站轉搭 N’EX",
+            "看地下月台看板上的「成田空港」，確認 " +
+              ntime +
+              " 發車的第 " +
+              no +
+              " 號列車。",
+          ],
+          toDepart,
+        ]
+      : [
+          downstairs,
+          ticketOffice,
+          check,
+          [
+            3,
+            "搭 N’EX 到東京站",
+            "依車票找到座位，在東京站下車。行李放在視線內或行李架上。",
+          ],
+          [
+            6,
+            "轉藍色總武線快速",
+            "在地下月台確認列車停靠馬喰町。不要跟著黃色各站停車的指標走。",
+          ],
+        ],
     say: [
-      "この電車は空港第２ビル駅に停まりますか？",
-      "Does this train stop at Narita Airport Terminal 2?",
+      end +
+        "駅まで、" +
+        ntime.replace(":", "時") +
+        "分発の成田エクスプレス" +
+        no +
+        "号の指定席をお願いします。",
+      "Could I reserve a seat on the " +
+        ntime +
+        " Narita Express to " +
+        (back ? "Narita Airport Terminal 2" : "Tokyo Station") +
+        "?",
     ],
-    links: ["keisei", "toei", "jx"],
+    links: ["nex", back ? "jx" : "apa"],
   };
 }
-const routes = {
+function keisei(back, from, to, train, tx, refTime) {
+  const access = train === "Access 特急";
+  const url =
+    "https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=" +
+    tx +
+    (back ? "&sf=1998&date=20270105" : "&sf=2692&date=20261231") +
+    "&time=" +
+    refTime +
+    "&dw=" +
+    (back ? 0 : 1);
+
+  return {
+    from,
+    to,
+    train,
+    end: back ? "成田空港" : access ? "京急久里浜" : "羽田空港",
+    source: url,
+    note: back
+      ? "請確認列車開往「成田空港」，只到「京成成田」的車無法直達航廈。"
+      : "進站前請確認列車有停「浅草橋」。08:39、09:09 和 09:46 的 Access 特急會通過淺草橋，無法直達。",
+    stops: back
+      ? [
+          stop(
+            "APA 淺草橋站北",
+            "出發",
+            "退房，確認護照、行李與機票。",
+            "W",
+            "前往都營淺草橋站 A4 入口",
+          ),
+          stop(
+            "淺草橋 A16",
+            "上車",
+            from + " 發車。找往成田空港的" + train + "。",
+            access ? ["A", "KS", "SK"] : ["A", "KS"],
+            train + "・成田空港行",
+          ),
+          terminalStop(to),
+          endAir,
+        ]
+      : [
+          stop(
+            "成田機場 T1・B1",
+            "上車",
+            from +
+              " 發車。" +
+              (access ? "依橘色 Sky Access 指標進站。" : "走京成本線通道。"),
+            access ? ["SK", "KS", "A"] : ["KS", "A"],
+            train + "・" + (access ? "京急久里浜行" : "羽田空港行"),
+          ),
+          stop(
+            "淺草橋 A16",
+            "下車",
+            to + " 抵達。先經過淺草和藏前，看到「浅草橋」才下車。",
+            "W",
+            "由 A4 出口步行約 3 分鐘",
+          ),
+          home,
+        ],
+    steps: back
+      ? [
+          [
+            4,
+            "從都營淺草線進站",
+            "確認直通運行後，刷交通 IC 卡進站，找往押上的月台。",
+          ],
+          [
+            5,
+            "核對列車終點",
+            "目的地要顯示「成田空港」，只到京成成田的車無法直達航廈。",
+          ],
+          toDepart,
+        ]
+      : [
+          downstairs,
+          [
+            5,
+            "確認京成直通已恢復",
+            "查看電光看板或向站務員確認是否直達淺草橋。若暫停直通，切換到 JR 快速或 N’EX。",
+          ],
+          [
+            4,
+            "走京成閘門",
+            "可用交通 IC 卡進站。" +
+              (access
+                ? "依橘色成田 Sky Access 指標走，搭 Access 特急。"
+                : "走京成本線的驗票通道。") +
+              "不要搭往上野的 Skyliner。",
+          ],
+          [5, "在淺草橋下車", "下車後從 A4 出口沿江戶通往北走。"],
+        ],
+    say: back
+      ? [
+          "この電車は空港第２ビル駅に停まりますか？",
+          "Does this train stop at Narita Airport Terminal 2?",
+        ]
+      : [
+          "この電車は乗り換えなしで浅草橋駅まで行きますか？",
+          "Does this train go directly to Asakusabashi Station?",
+        ],
+    links: ["keisei", "toei", back ? "jx" : "apa"],
+  };
+}
+const airportTrains = {
   arrival: [
-    "成田 T1 → 淺草橋飯店",
-    airport,
-    hotel,
-    [arrivalJR, arrivalKS(false), arrivalKS(true)],
+    {
+      label: "JR 快速",
+      selected: 0,
+      trips: [
+        rapid(false, "08:01", "09:22", "逗子", "110/113801"),
+        rapid(false, "09:04", "10:29", "逗子", "100/101441"),
+        rapid(false, "09:59", "11:27", "東京", "110/113831"),
+      ],
+    },
+    {
+      label: "京成直通",
+      selected: 0,
+      trips: [
+        keisei(false, "07:50", "08:56", "Access 特急", "5730110-119-754H", 750),
+        keisei(false, "08:20", "09:53", "特急", "940110-981-852K", 820),
+        keisei(false, "10:15", "11:53", "快速", "940110-1034-1062K", 1015),
+        keisei(false, "10:34", "12:12", "快速", "940110-1042-1000T", 1034),
+        keisei(false, "10:54", "12:33", "快速", "940110-1051-1064K", 1054),
+      ],
+    },
+    {
+      label: "N’EX 轉乘",
+      selected: 1,
+      trips: [
+        nex(
+          false,
+          4,
+          "08:12",
+          "09:20",
+          "09:33",
+          "09:37",
+          "060/063211",
+          "160/163291",
+        ),
+        nex(
+          false,
+          6,
+          "08:49",
+          "09:54",
+          "10:13",
+          "10:18",
+          "060/063291",
+          "115/116511",
+        ),
+        nex(
+          false,
+          8,
+          "09:16",
+          "10:17",
+          "10:39",
+          "10:43",
+          "060/063221",
+          "115/116531",
+        ),
+        nex(
+          false,
+          10,
+          "09:46",
+          "10:45",
+          "11:05",
+          "11:09",
+          "030/031441",
+          "115/115331",
+        ),
+        nex(
+          false,
+          12,
+          "10:15",
+          "11:14",
+          "11:25",
+          "11:29",
+          "045/049811",
+          "090/090221",
+        ),
+      ],
+    },
   ],
   departure: [
-    "淺草橋飯店 → 成田 T2",
-    hotel,
-    t2,
-    [returnJR, returnKS(false), returnKS(true)],
+    {
+      label: "JR 快速",
+      selected: 2,
+      trips: [
+        rapid(true, "08:13", "09:39", "", "115/115011"),
+        rapid(true, "09:19", "10:40", "", "115/115151"),
+        rapid(true, "10:19", "11:40", "", "160/163311"),
+      ],
+    },
+    {
+      label: "京成直通",
+      selected: 3,
+      trips: [
+        keisei(true, "08:28", "09:38", "Access 特急", "5730100-226-729Tb", 939),
+        keisei(true, "09:17", "10:29", "Access 特急", "5730100-231-803K", 1030),
+        keisei(true, "09:38", "10:44", "Access 特急", "5730100-235-843T", 1045),
+        keisei(true, "10:35", "11:45", "快特", "940100-1478-1069K", 1146),
+        keisei(true, "11:05", "12:26", "快速", "940100-1490-1071K", 1227),
+      ],
+    },
+    {
+      label: "N’EX 轉乘",
+      selected: 3,
+      trips: [
+        nex(
+          true,
+          13,
+          "09:04",
+          "09:09",
+          "09:30",
+          "10:24",
+          "095/098561",
+          "105/107851",
+        ),
+        nex(
+          true,
+          15,
+          "09:36",
+          "09:40",
+          "10:03",
+          "10:54",
+          "025/029031",
+          "115/116001",
+        ),
+        nex(
+          true,
+          17,
+          "10:05",
+          "10:10",
+          "10:33",
+          "11:23",
+          "035/037871",
+          "130/131491",
+        ),
+        nex(
+          true,
+          19,
+          "10:37",
+          "10:41",
+          "11:03",
+          "11:53",
+          "035/037881",
+          "105/107881",
+        ),
+        nex(
+          true,
+          21,
+          "11:00",
+          "11:04",
+          "11:33",
+          "12:27",
+          "075/076361",
+          "160/163571",
+        ),
+      ],
+    },
   ],
+};
+const routes = {
+  arrival: ["成田 T1 → 淺草橋飯店", airport, hotel, airportTrains.arrival],
+  departure: ["淺草橋飯店 → 成田 T2", hotel, t2, airportTrains.departure],
   akiba: [
     "淺草橋 → 秋葉原",
     hotel,
@@ -393,7 +601,7 @@ const routes = {
             "上車",
             "確認黃色 JB 標誌。",
             "JB",
-            "御茶之水、三鷹方向・搭 1 站",
+            "三鷹行或中野行・搭 1 站",
           ),
           stop(
             "秋葉原 JB19",
@@ -437,14 +645,14 @@ const routes = {
             "上車",
             "往來時的反方向搭。",
             "JB",
-            "千葉方向・搭 1 站",
+            "千葉行或津田沼行・搭 1 站",
           ),
           stop(
             "淺草橋 JB20 → A16",
             "轉乘",
             "JR 東口出站，依「都営浅草線」指標轉乘。",
             "A",
-            "押上方向・搭 2 站",
+            "押上行或青砥行・搭 2 站",
           ),
           stop(
             "淺草 A18",
@@ -465,7 +673,7 @@ const routes = {
             "上車",
             "從 JR 站外轉往地下的「つくばエクスプレス」。",
             "TX",
-            "北千住方向・經新御徒町",
+            "つくば行或守谷行・搭 2 站",
           ),
           stop(
             "淺草 TX03",
@@ -493,15 +701,8 @@ const routes = {
             "新宿",
             "轉乘",
             "先訂好來回指定席，找車身標示「富士回遊」的車廂。",
-            "JC",
-            "特急富士回遊・河口湖方向",
-          ),
-          stop(
-            "大月",
-            "直通",
-            "搭對河口湖車廂就留在車上，列車會分離或併結。",
-            "F",
-            "特急富士回遊・直通河口湖",
+            ["JC", "F"],
+            "特急富士回遊・河口湖行",
           ),
           stop("河口湖", "下車", "先核對回程車次與集合點，再前往湖畔。"),
         ],
@@ -509,7 +710,7 @@ const routes = {
           [
             7,
             "先搭 JR 到新宿",
-            "搭往新宿的黃色各站停車，留時間從通勤月台走到特急月台。",
+            "搭三鷹行或中野行的黃色各站停車，留時間從通勤月台走到特急月台。",
           ],
           [
             2,
@@ -540,22 +741,15 @@ const routes = {
             "馬喰町 JO21",
             "上車",
             "09:44 搭往「逗子」的快速列車。",
-            "JO",
-            "東京方向・逗子行",
-          ),
-          stop(
-            "東京 JO19",
-            "直通",
-            "列車轉為橫須賀線，留在原車。",
-            "Y",
-            "品川、橫濱方向・逗子行",
+            ["JO", "Y"],
+            "逗子行",
           ),
           stop(
             "橫濱 JO13 → MM01",
             "轉乘",
             "約 10:20 抵達，出 JR 閘門後找「みなとみらい線」。",
             "MM",
-            "元町・中華街方向・確認停靠港未來",
+            "元町・中華街行",
           ),
           stop(
             "港未來 MM03",
@@ -571,7 +765,7 @@ const routes = {
           ),
         ],
         steps: [
-          [6, "認明逗子行", "馬喰町搭藍色總武線快速，在東京站繼續坐到橫濱。"],
+          [6, "認明逗子行", "馬喰町搭藍色總武線快速，在橫濱下車。"],
           [4, "轉港未來線", "出 JR 站後重新進閘，找往元町・中華街方向的車。"],
           [22, "確認回程時間", "買完玩偶需回橫濱站，請預留轉車與找月台時間。"],
         ],
@@ -595,14 +789,14 @@ const routes = {
             "上車",
             "購物後回到港未來站。",
             "MM",
-            "橫濱、澀谷方向",
+            "往橫濱，如渋谷行或和光市行",
           ),
           stop(
             "橫濱 MM01 → JO13",
             "轉乘",
             "出閘後轉 JR，找 9 號月台，12:24 發車。",
             "Y",
-            "橫須賀線・逗子行",
+            "逗子行",
           ),
           stop("鎌倉 JO07", "下車", "約 12:54 抵達。北鎌倉的下一站才是鎌倉。"),
         ],
@@ -622,7 +816,7 @@ const routes = {
             "上車",
             "約 15:30 回鎌倉站，依「江ノ電」指標進站。",
             "EN",
-            "藤澤方向",
+            "藤沢行",
           ),
           stop(
             "稻村崎 EN10",
@@ -650,14 +844,14 @@ const routes = {
             "上車",
             "搭往新宿方向的各站停車。",
             "JB",
-            "往新宿・代代木下車",
+            "三鷹行或中野行",
           ),
           stop(
             "代代木 JB11 → JY18",
             "轉乘",
             "依綠色山手線標示走。",
             "JY",
-            "澀谷、品川方向・搭 1 站",
+            "內環往渋谷、品川・搭 1 站",
           ),
           stop(
             "原宿 JY19",
@@ -684,7 +878,7 @@ const routes = {
             "上車",
             "回到 JR 原宿站。",
             "JY",
-            "澀谷、品川方向・搭 1 站",
+            "內環往渋谷、品川・搭 1 站",
           ),
           stop("澀谷 JY20", "下車", "往八公口，前往十字路口與道玄坂。"),
         ],
@@ -706,7 +900,7 @@ const routes = {
             "轉乘",
             "出 JR 閘門，轉小田急線。請選各站停車。",
             "OH",
-            "小田原方向・各站停車",
+            "各站停車・例如本厚木行",
           ),
           stop(
             "豪德寺 OH10",
@@ -735,13 +929,13 @@ const routes = {
             "W",
             "步行約 15 分鐘到車站",
           ),
-          stop("豪德寺 OH10", "上車", "搭小田急各站停車。", "OH", "新宿方向"),
+          stop("豪德寺 OH10", "上車", "搭小田急各站停車。", "OH", "新宿行"),
           stop(
             "新宿 M08",
             "轉乘",
             "換東京 Metro，找紅色 M 標誌。",
             "M",
-            "池袋方向",
+            "池袋行",
           ),
           stop("銀座 M16", "下車", "往銀座四丁目路口。"),
         ],
@@ -760,12 +954,12 @@ const routes = {
             "上車",
             "搭往池袋方向的丸之內線。",
             "M",
-            "池袋方向・搭 1 站",
+            "池袋行・搭 1 站",
           ),
           stop(
             "東京 M17",
             "下車",
-            "往丸之內站前廣場。若回銀座吃晚餐，反向搭往荻窪的列車。",
+            "往丸之內站前廣場。若回銀座吃晚餐，反向搭荻窪行的列車。",
           ),
         ],
       },
@@ -1022,7 +1216,7 @@ const days = [
       [
         "上午",
         "退房前往成田機場",
-        "先確認直通狀態。京成首選 10:35，改搭 JR 則要提前到東京站。",
+        "可搭 10:19 馬喰町直達的 JR 快速，或在京成恢復直通後搭 10:35 淺草橋出發的快特。",
         17,
         hotel,
         "departure",

@@ -738,7 +738,7 @@ dialog::backdrop {
 .stop > div {
   gap: 10px;
 }
-.stop b {
+.stop > div > b {
   display: grid;
   place-items: center;
   width: 28px;
@@ -765,12 +765,14 @@ dialog::backdrop {
 .leg {
   margin: 13px 0 0 12px;
   padding: 10px 0 10px 20px;
-  border-left: 4px solid var(--line);
+  border-left: 4px solid transparent;
+  border-image: var(--stripe) 1;
+  border-left-color: var(--stripe);
   font-size: 15px;
   font-weight: 600;
 }
 .dashed {
-  border-left-style: dashed;
+  border-left: 4px dashed var(--stripe);
 }
 .steps {
   margin-top: 24px;
@@ -1260,5 +1262,132 @@ h1 span {
   .steps,
   .say {
     scroll-margin-top: 96px;
+  }
+}
+.leg span b {
+  display: block;
+  color: #224b69;
+  margin-top: 2px;
+}
+.board {
+  margin-top: 15px;
+}
+.boardTitle,
+.officialTimes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.boardTitle {
+  margin-bottom: 10px;
+}
+.officialTimes {
+  justify-content: flex-start;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #205579;
+  margin-top: 8px;
+}
+.trainTable {
+  border: 1px solid #d6dedf;
+  overflow: hidden;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.trainRow {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1.3fr 1fr 1.35fr;
+  gap: 0;
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.4;
+  padding: 10px 0;
+  align-items: center;
+}
+.trainRow:first-child {
+  background: #f3f3ee;
+  color: #536570;
+  font-weight: 600;
+  font-size: 13px;
+}
+button.trainRow {
+  border-top: 1px solid #e1e5e4;
+}
+button.trainRow:hover {
+  background: #f3f6f7;
+}
+.trainRow[aria-pressed="true"] {
+  background: #e6f0f5;
+  color: #103e5a;
+  box-shadow: inset 4px 0 #225a7a;
+}
+.trainRow strong {
+  font: bold 18px Arial;
+}
+.trainRow .tight {
+  color: #b73323;
+  font-weight: 700;
+}
+.trainRow small,
+.timing {
+  display: block;
+  font-size: 12px;
+}
+.timing {
+  margin: 8px 0;
+  line-height: 1.6;
+}
+.hasTransfer .trainRow {
+  grid-template-columns: 1fr 1.65fr 1fr 1.3fr;
+}
+.connection {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+@media (max-width: 550px) {
+  .trainRow,
+  .trainRow:first-child {
+    font-size: 12px;
+  }
+  .trainRow strong {
+    font-size: 16px;
+  }
+  .trainRow {
+    padding: 11px 0;
+    grid-template-columns: 1fr 1.2fr 1fr 1.2fr;
+  }
+  .hasTransfer .trainRow {
+    grid-template-columns: 1fr 1.8fr 1fr 1.25fr;
+  }
+  .boardTitle small {
+    font-size: 12px;
+  }
+  .transfer {
+    font: 12px Arial;
+  }
+  .transfer small {
+    margin-top: 3px;
+    line-height: 1.2;
+  }
+  .boardTitle strong {
+    font-size: 15px;
+  }
+}
+@media (max-width: 365px) {
+  .boardTitle {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .trainRow,
+  .trainRow:first-child,
+  .transfer {
+    font-size: 11px;
+  }
+  .trainRow strong {
+    font-size: 14px;
   }
 }
