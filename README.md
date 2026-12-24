@@ -13,6 +13,8 @@
 - 停淺草橋的班次有 [08:20](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-981-852K&sf=2692&date=20261231&time=820&dw=1)、[10:15](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1034-1062K&sf=2692&date=20261231&time=1015&dw=1)、[10:34](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1042-1000T&sf=2692&date=20261231&time=1034&dw=1)、[10:54](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1051-1064K&sf=2692&date=20261231&time=1054&dw=1)。
 - 通過淺草橋的班次有 [08:39](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-125-800K&sf=2692&date=20261231&time=839&dw=1)、[09:09](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-129-902K&sf=2692&date=20261231&time=909&dw=1)、[09:46](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-133-904K&sf=2692&date=20261231&time=946&dw=1)、[10:25](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-136-1006K&sf=2692&date=20261231&time=1025&dw=1)。
 
+[押上轉乘](https://et20020223.github.io/tokyo-trip/#arrival-oshiage) 收錄上述四班通過淺草橋的 Access 特急。在[押上站](https://www.kotsu.metro.tokyo.jp/subway/timetable/asakusa/A20SH.html)下車，改搭往三崎口的特急到淺草橋。京成及都營兩段都要正常通車才能使用。班表列出實際抵達時間，可能比都營的發車時刻早一分鐘。
+
 ## 維護
 
 網站為靜態 HTML、CSS、JavaScript，從 main 根目錄部署至 GitHub Pages。可用 `python3 -m http.server 8000 --bind 127.0.0.1` 啟動本機預覽。

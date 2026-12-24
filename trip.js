@@ -10,6 +10,14 @@ const sources = {
     "淺草線運行資訊",
     "https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html",
   ],
+  oshiage: [
+    "押上站時刻",
+    "https://www.kotsu.metro.tokyo.jp/subway/timetable/asakusa/A20SH.html",
+  ],
+  oshiageMap: [
+    "押上站構內圖",
+    "https://www.keisei.co.jp/keisei/tetudou/stationmap/pdf/jp/215.pdf",
+  ],
   holiday: [
     "京成年末年始班表",
     "https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/7NnSa6eV.pdf",
@@ -388,6 +396,11 @@ function nex(back, no, from, arrive, leave, to, express, local) {
     links: ["nex", back ? "jx" : "apa"],
   };
 }
+function keiseiTimetable(back, tx, time, oshiage = false) {
+  const site = oshiage ? "search" : "naritaacs";
+  const station = oshiage ? 1752 : back ? 1998 : 2692;
+  return `https://keisei.ekitan.com/${site}/timetable/onetraintimetable?tx=${tx}&sf=${station}&date=${back ? "20270105" : "20261231"}&time=${time}&dw=${back ? 0 : 1}`;
+}
 function keisei(back, from, to, train, tx, refTime, count) {
   const access = train === "Access 特急";
   const platform = back ? "2" : access ? "1" : "2 或 3";
@@ -397,15 +410,7 @@ function keisei(back, from, to, train, tx, refTime, count) {
     elapsed(from, to),
     access ? 1380 : 1180,
   );
-  const url =
-    "https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=" +
-    tx +
-    (back ? "&sf=1998&date=20270105" : "&sf=2692&date=20261231") +
-    "&time=" +
-    refTime +
-    "&dw=" +
-    (back ? 0 : 1);
-
+  const url = keiseiTimetable(back, tx, refTime);
   return {
     from,
     to,
@@ -499,6 +504,115 @@ function keisei(back, from, to, train, tx, refTime, count) {
     links: ["keisei", "toei", ...(back ? ["jx"] : ["holiday", "apa"])],
   };
 }
+// These Haneda-bound trains run as Airport Kaitoku on the Toei line, skipping A16.
+function viaOshiage(from, arrive, leave, to, first, second) {
+  const timeKey = (time) => Number(time.replace(":", ""));
+  const change = minutes(leave) - minutes(arrive);
+  return {
+    from,
+    arrive,
+    leave,
+    to,
+    train: "Access 特急",
+    end: "羽田空港",
+    nextEnd: "三崎口",
+    source: keiseiTimetable(false, first, timeKey(from)),
+    connection: keiseiTimetable(false, second, timeKey(leave), true),
+    stops: [
+      stop(
+        "成田機場 T1・B1",
+        "上車",
+        from +
+          " 發車。循橘色「成田スカイアクセス」指標，搭往羽田機場的 Access 特急。",
+        ["SK", "KS"],
+        "Access 特急・羽田空港行",
+        rideInfo("1", 9, elapsed(from, arrive), 1200),
+      ),
+      stop(
+        "押上 A20",
+        "轉乘",
+        arrive +
+          " 下車，不出閘。看 1、2 號月台看板，找 " +
+          leave +
+          " 往「三崎口」的特急。轉乘時間 " +
+          change +
+          " 分鐘。",
+        "A",
+        "特急・三崎口行（淺草線內各站停車）",
+        rideInfo("1 或 2", 4, elapsed(leave, to), 180),
+      ),
+      stop(
+        "淺草橋 A16",
+        "下車",
+        to + " 抵達。過了「蔵前」下一站才是「浅草橋」。",
+        "W",
+        "由 A4 出口步行約 3 分鐘",
+      ),
+      home,
+    ],
+    steps: [
+      downstairs,
+      [
+        4,
+        "搭往羽田機場的 Access 特急",
+        "刷交通 IC 卡進京成閘門。這班車會跳過淺草橋，請在押上下車。",
+      ],
+      [
+        5,
+        "押上站換車，不出閘",
+        "留在都營淺草線往淺草、泉岳寺方向的月台，找「特急 三崎口」。若錯過，確認下一班有停「浅草橋 A16」再搭。",
+      ],
+      [
+        6,
+        "在淺草橋下車",
+        "從押上搭 4 站。看到「浅草」先別下車，到「浅草橋」才下車出閘。",
+      ],
+    ],
+    say: [
+      "押上で浅草橋に停まる電車に乗り換えたいです。何番線ですか？",
+      "Which platform at Oshiage should I use for a train that stops at Asakusabashi?",
+    ],
+    links: ["oshiage", "oshiageMap", "holiday", "keisei", "toei", "apa"],
+  };
+}
+const oshiageOption = {
+  label: "押上轉乘",
+  selected: 0,
+  trips: [
+    viaOshiage(
+      "08:39",
+      "09:35",
+      "09:41",
+      "09:47",
+      "5730110-125-800K",
+      "1230110-382-974H",
+    ),
+    viaOshiage(
+      "09:09",
+      "10:14",
+      "10:21",
+      "10:27",
+      "5730110-129-902K",
+      "1230110-394-1076H",
+    ),
+    viaOshiage(
+      "09:46",
+      "10:55",
+      "11:01",
+      "11:08",
+      "5730110-133-904K",
+      "1230110-405-1080H",
+    ),
+    viaOshiage(
+      "10:25",
+      "11:35",
+      "11:41",
+      "11:48",
+      "5730110-136-1006K",
+      "1230110-415-1184H",
+    ),
+  ],
+};
 const airportTrains = {
   arrival: [
     {
@@ -585,6 +699,7 @@ const airportTrains = {
         ),
       ],
     },
+    oshiageOption,
   ],
   departure: [
     {

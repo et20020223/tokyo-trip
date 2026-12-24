@@ -130,7 +130,9 @@ function render() {
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
   const keiseiLink = hash === "arrival-keisei";
-  const airportLink = keiseiLink || ["arrival", "departure"].includes(hash);
+  const oshiageLink = hash === "arrival-oshiage";
+  const airportLink =
+    oshiageLink || keiseiLink || ["arrival", "departure"].includes(hash);
   view = airportLink
     ? "rail"
     : ["saved", "rail", "info"].includes(hash)
@@ -161,7 +163,9 @@ function render() {
     (view === "day"
       ? days[current][0] + " " + days[current][2]
       : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
-  if (keiseiLink) openGuide("arrival", 1);
+  if (oshiageLink)
+    openGuide("arrival", airportTrains.arrival.indexOf(oshiageOption));
+  else if (keiseiLink) openGuide("arrival", 1);
   else if (airportLink) openGuide(hash);
 }
 function rideFacts({ platform, count, duration, fare }) {
@@ -210,20 +214,23 @@ function hanedaStops(trips) {
     .join("、");
   return `<section class="haneda"><h4>往羽田機場，會停淺草橋嗎？</h4>
   <p><b>有停 A16</b><span>${stops}</span></p>
-  <p><b>不停 A16</b><span>08:39、09:09、09:46、10:25</span></p>
-  <small>以上皆為成田 T1 發車時間。若停靠表從「浅草」直接跳到「東日本橋」，就會通過淺草橋。</small></section>`;
+  <p><b>不停 A16</b><span>${oshiageOption.trips.map((t) => t.from).join("、")}</span></p>
+  <small>以上皆為成田 T1 發車時間。不停淺草橋的四班車可在押上換車。</small>
+  <button data-variant="${airportTrains.arrival.indexOf(oshiageOption)}">查看押上轉乘時刻 ${icon("right", 16)}</button></section>`;
 }
 function board(key, v) {
   const back = key === "departure",
-    ks = v.label === "京成直通",
+    direct = v.label === "京成直通",
+    oshiage = v === oshiageOption,
+    ks = direct || oshiage,
     via = !!v.trips[0].connection;
   const town = ks ? "淺草橋" : "馬喰町";
   const t = v.trips[v.selected];
   const headers = [
     back ? town + "發" : "成田 T1 發",
-    via ? "東京站轉乘" : "車種",
+    oshiage ? "押上到 → 發" : via ? "東京站轉乘" : "車種",
     back ? "成田 T2 到" : town + (ks ? "到" : "約到"),
-    back ? "剩餘時間" : via ? "特急終點" : "列車終點",
+    back ? "剩餘時間" : oshiage ? "全程時間" : via ? "特急終點" : "列車終點",
   ];
   const rows = v.trips
     .map((r, i) => {
@@ -233,23 +240,34 @@ function board(key, v) {
         : ks
           ? r.train
           : "JR 快速";
-      const end = via ? r.nexEnd + "行" : ks ? r.end + "行" : r.train;
+      const end = oshiage
+        ? elapsed(r.from, r.to)
+        : via
+          ? r.nexEnd + "行"
+          : ks
+            ? r.end + "行"
+            : r.train;
       return `<button class="trainRow" data-trip="${i}" aria-pressed="${i === v.selected}"><strong>${r.from}</strong><span>${train}</span><strong>${r.to}</strong><span class="${back && slack < 20 ? "tight" : ""}">${back ? slack + " 分" : end}</span></button>`;
     })
     .join("");
-  const detail = via
-    ? `<p class="connection">${back ? `快速・${t.rapidEnd}行 → ${t.train}・成田空港行` : `${t.train}・${t.nexEnd}行 → 快速・${t.rapidEnd}行`}<br>東京站 ${t.arrive} 到、${t.leave} 發，轉乘 ${minutes(t.leave) - minutes(t.arrive)} 分鐘。</p>`
-    : back
-      ? '<p class="connection">列車終點為成田空港，請在前一站「空港第2ビル」下車。</p>'
-      : "";
+  const detail = oshiage
+    ? `<p class="connection">${t.end}行 → 押上換乘${t.nextEnd}行<br>押上 ${t.arrive} 到、${t.leave} 發，預留 ${minutes(t.leave) - minutes(t.arrive)} 分鐘。全程含轉乘 ${elapsed(t.from, t.to)}，票價 ¥${t.stops
+        .slice(0, 2)
+        .reduce((sum, s) => sum + s.info.fare, 0)
+        .toLocaleString("en-US")}。</p>`
+    : via
+      ? `<p class="connection">${back ? `快速・${t.rapidEnd}行 → ${t.train}・成田空港行` : `${t.train}・${t.nexEnd}行 → 快速・${t.rapidEnd}行`}<br>東京站 ${t.arrive} 到、${t.leave} 發，轉乘 ${minutes(t.leave) - minutes(t.arrive)} 分鐘。</p>`
+      : back
+        ? '<p class="connection">列車終點為成田空港，請在前一站「空港第2ビル」下車。</p>'
+        : "";
   return `<section class="board">
  <div class="boardTitle"><strong>${back ? "1/5（二）平日" : "12/31（四）假日"}時刻</strong><small>點選班次更新下方攻略</small></div>
  <div class="trainTable ${via ? "hasTransfer" : ""}"><div class="trainRow">${headers.map((h) => "<span>" + h + "</span>").join("")}</div>${rows}</div>
  <small class="timing">${back ? "剩餘時間包含從月台走到 T2 三樓的時間，目標 12:40 到出境大廳。" : ks ? "MM622 預計 06:50 抵達，領完行李再選車次。" : "馬喰町以 JR 公布的發車時刻估算到站時間，下車後另需步行到飯店。"}</small>
  ${back && minutes("12:40") - minutes(t.to) < 20 ? '<div class="caution">時間緊迫，建議選前一班，避免誤點或電梯排隊。</div>' : ""}
  ${detail}
- ${ks && !back ? hanedaStops(v.trips) : ""}
- <div class="officialTimes">${ext(t.source, via ? "N’EX 時刻" : "官方停靠表")}${via ? ext(t.connection, "快速時刻") : ""}</div>
+ ${direct && !back ? hanedaStops(v.trips) : ""}
+ <div class="officialTimes">${ext(t.source, oshiage ? "成田 → 押上" : via ? "N’EX 時刻" : "官方停靠表")}${via ? ext(t.connection, oshiage ? "押上 → 淺草橋" : "快速時刻") : ""}</div>
  </section>`;
 }
 function phrases(say) {
@@ -271,7 +289,7 @@ function openGuide(key, idx = 0, keepPosition = false) {
   guide.innerHTML = `<div class="modalTop"><div><small>搭車攻略</small><h2 id="routeTitle">${title}</h2></div><button data-close aria-label="關閉攻略">${icon("x", 24)}</button></div>
  <div class="inside">
  ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
- ${isAirport && idx === 1 ? `<div class="caution">${icon("info", 18)}<span>僅適用於京成與都營恢復直通後。若仍停駛，請改搭 JR。${official("keisei")} ${official("toei")}</span></div>` : ""}
+ ${isAirport && (variant.label === "京成直通" || variant === oshiageOption) ? `<div class="caution">${icon("info", 18)}<span>${variant === oshiageOption ? "押上轉乘需兩段都通車。若京成無法到押上，或都營押上至淺草橋仍停駛，請改搭 JR。" : "僅適用於京成與都營恢復直通後。若仍停駛，請改搭 JR。"}${official("keisei")} ${official("toei")}</span></div>` : ""}
  ${isAirport ? board(key, variant) : ""}
  ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
  ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
@@ -348,7 +366,9 @@ document.addEventListener("click", async (e) => {
 dialog.addEventListener("close", () => {
   if (
     !dialog.open &&
-    ["#arrival", "#arrival-keisei", "#departure"].includes(location.hash)
+    ["#arrival", "#arrival-keisei", "#arrival-oshiage", "#departure"].includes(
+      location.hash,
+    )
   )
     history.replaceState(null, "", "#rail");
 });

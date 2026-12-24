@@ -1481,3 +1481,16 @@ button.trainRow:hover {
     gap: 7px;
   }
 }
+
+.haneda button {
+  margin-top: 8px;
+  color: #205579;
+  font-weight: 650;
+  padding: 4px 0;
+}
+@media (max-width: 420px) {
+  .variants:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
