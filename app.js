@@ -129,7 +129,8 @@ function favorites() {
 function render() {
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
-  const airportLink = ["arrival", "departure"].includes(hash);
+  const keiseiLink = hash === "arrival-keisei";
+  const airportLink = keiseiLink || ["arrival", "departure"].includes(hash);
   view = airportLink
     ? "rail"
     : ["saved", "rail", "info"].includes(hash)
@@ -160,9 +161,20 @@ function render() {
     (view === "day"
       ? days[current][0] + " " + days[current][2]
       : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
-  if (airportLink) openGuide(hash);
+  if (keiseiLink) openGuide("arrival", 1);
+  else if (airportLink) openGuide(hash);
 }
-function ride(line, dir) {
+function rideFacts({ platform, count, duration, fare }) {
+  const price =
+    typeof fare === "number" ? "¥" + fare.toLocaleString("en-US") : fare;
+  return `<dl class="rideFacts">
+   <div><dt>上車月台</dt><dd>${platform} 號</dd></div>
+   <div><dt>搭乘站數</dt><dd>${count} 站</dd></div>
+   <div><dt>車程</dt><dd>${duration}</dd></div>
+   <div><dt>成人票價</dt><dd>${price}</dd></div>
+   </dl>`;
+}
+function ride(line, dir, info) {
   const codes = [].concat(line);
   const colors = codes.map((k) => rail[k][1]);
   const stripe =
@@ -181,19 +193,25 @@ function ride(line, dir) {
           )
           .join(",") +
         ")";
-  return `<div class="leg ${line === "W" ? "dashed" : ""}" style="--stripe:${stripe}">${icon(line === "W" ? "walk" : "train", 21)}<span>${codes.map((k) => rail[k][0]).join(" → ")}<b>${dir}</b></span></div>`;
+  return `<div class="leg ${line === "W" ? "dashed" : ""}" style="--stripe:${stripe}">${icon(line === "W" ? "walk" : "train", 21)}<span>${codes.map((k) => rail[k][0]).join(" → ")}<b>${dir}</b></span>${line === "W" ? "" : rideFacts(info)}</div>`;
 }
 function diagram(stops) {
   return stops
     .map(
-      ({ name, action, note, line, dir }, i) =>
-        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir) : ""}</div>`,
+      ({ name, action, note, line, dir, info }, i) =>
+        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir, info) : ""}</div>`,
     )
     .join("");
 }
-function minutes(time) {
-  const [h, m] = time.split(":").map(Number);
-  return 60 * h + m;
+function hanedaStops(trips) {
+  const stops = trips
+    .filter((t) => t.end === "羽田空港")
+    .map((t) => t.from)
+    .join("、");
+  return `<section class="haneda"><h4>往羽田機場，會停淺草橋嗎？</h4>
+  <p><b>有停 A16</b><span>${stops}</span></p>
+  <p><b>不停 A16</b><span>08:39、09:09、09:46、10:25</span></p>
+  <small>以上皆為成田 T1 發車時間。若停靠表從「浅草」直接跳到「東日本橋」，就會通過淺草橋。</small></section>`;
 }
 function board(key, v) {
   const back = key === "departure",
@@ -230,6 +248,7 @@ function board(key, v) {
  <small class="timing">${back ? "剩餘時間包含從月台走到 T2 三樓的時間，目標 12:40 到出境大廳。" : ks ? "MM622 預計 06:50 抵達，領完行李再選車次。" : "馬喰町以 JR 公布的發車時刻估算到站時間，下車後另需步行到飯店。"}</small>
  ${back && minutes("12:40") - minutes(t.to) < 20 ? '<div class="caution">時間緊迫，建議選前一班，避免誤點或電梯排隊。</div>' : ""}
  ${detail}
+ ${ks && !back ? hanedaStops(v.trips) : ""}
  <div class="officialTimes">${ext(t.source, via ? "N’EX 時刻" : "官方停靠表")}${via ? ext(t.connection, "快速時刻") : ""}</div>
  </section>`;
 }
@@ -252,11 +271,12 @@ function openGuide(key, idx = 0, keepPosition = false) {
   guide.innerHTML = `<div class="modalTop"><div><small>搭車攻略</small><h2 id="routeTitle">${title}</h2></div><button data-close aria-label="關閉攻略">${icon("x", 24)}</button></div>
  <div class="inside">
  ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
- ${isAirport && idx === 1 ? `<div class="caution">${icon("info", 18)}<span>搭京成前請確認已恢復直通。${official("keisei")}。</span></div>` : ""}
+ ${isAirport && idx === 1 ? `<div class="caution">${icon("info", 18)}<span>僅適用於京成與都營恢復直通後。若仍停駛，請改搭 JR。${official("keisei")} ${official("toei")}</span></div>` : ""}
  ${isAirport ? board(key, variant) : ""}
  ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
  ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
  <section class="diagram"><h3>怎麼搭・車種、方向與轉乘</h3>${diagram(r.stops)}</section>
+ <div class="fareNotes">${r.fareNote ? `<p>${r.fareNote}</p>` : ""}<p>站數含下車站，不含上車站。車程不含候車、步行及轉乘。票價以成人單程紙票估算，IC 卡金額可能不同。月台以當日看板為準。</p></div>
  ${
    r.steps
      ? `<section class="steps"><h3>${key === "arrival" ? "抵達機場後怎麼搭" : key === "departure" ? "從飯店出發怎麼搭" : "圖解搭乘步驟"}</h3><small>圖片為 AI 示意，請依現場標示和手上的車票搭乘。</small>
@@ -326,7 +346,10 @@ document.addEventListener("click", async (e) => {
   }
 });
 dialog.addEventListener("close", () => {
-  if (!dialog.open && ["#arrival", "#departure"].includes(location.hash))
+  if (
+    !dialog.open &&
+    ["#arrival", "#arrival-keisei", "#departure"].includes(location.hash)
+  )
     history.replaceState(null, "", "#rail");
 });
 dialog.addEventListener("click", (e) => {

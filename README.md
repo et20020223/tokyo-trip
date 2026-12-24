@@ -4,6 +4,15 @@
 
 2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與時刻為規劃資料，不會即時更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
 
+## 搭車資料
+
+每段列車標明上車月台、搭乘站數、車程與成人單程紙票估價。站數只算實際停靠站，含下車站。成田 T1 的 JR 及京成本線等月台可能隨班次調整，請看當日發車看板。市區未指定班次的車程為估計值，富士回遊以 [3 號](https://timetables.jreast.co.jp/2701/train/050/054642.html) 為例，尚未訂位。
+
+[12/31 往羽田的停靠表](https://et20020223.github.io/tokyo-trip/#arrival-keisei) 採用[京成年末年始公告](https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/7NnSa6eV.pdf)的土曜、休日班表。僅在京成與都營恢復直通時適用。請核對站名「浅草橋」與車次。
+
+- 停淺草橋的班次有 [08:20](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-981-852K&sf=2692&date=20261231&time=820&dw=1)、[10:15](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1034-1062K&sf=2692&date=20261231&time=1015&dw=1)、[10:34](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1042-1000T&sf=2692&date=20261231&time=1034&dw=1)、[10:54](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=940110-1051-1064K&sf=2692&date=20261231&time=1054&dw=1)。
+- 通過淺草橋的班次有 [08:39](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-125-800K&sf=2692&date=20261231&time=839&dw=1)、[09:09](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-129-902K&sf=2692&date=20261231&time=909&dw=1)、[09:46](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-133-904K&sf=2692&date=20261231&time=946&dw=1)、[10:25](https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=5730110-136-1006K&sf=2692&date=20261231&time=1025&dw=1)。
+
 ## 維護
 
 網站為靜態 HTML、CSS、JavaScript，從 main 根目錄部署至 GitHub Pages。可用 `python3 -m http.server 8000 --bind 127.0.0.1` 啟動本機預覽。

@@ -1391,3 +1391,93 @@ button.trainRow:hover {
     font-size: 14px;
   }
 }
+.stop > .leg:not(.dashed) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.leg:not(.dashed) > svg {
+  margin-top: 2px;
+}
+.rideFacts {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 0;
+  border-radius: 10px;
+  margin: 2px 0 0;
+  background: #eff3f4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rideFacts div + div {
+  border-left: 1px solid #d4dfe3;
+}
+.rideFacts dt {
+  font-size: 12px;
+  font-weight: 500;
+  color: #506372;
+}
+.rideFacts dd {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.fareNotes {
+  margin: 10px 3px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fareNotes p + p {
+  margin-top: 4px;
+}
+.haneda {
+  margin: 12px 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  border-radius: 10px;
+  background: #f7f5ef;
+}
+.haneda h4 {
+  margin: 0 0 7px;
+  font-size: 15px;
+}
+.haneda p {
+  display: flex;
+  gap: 10px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.haneda b {
+  color: #166652;
+  flex: none;
+}
+.haneda p + p b {
+  color: #ac3927;
+}
+.haneda small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  .rideFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 9px;
+  }
+  .rideFacts div:nth-child(3) {
+    border: none;
+  }
+  .rideFacts dd {
+    font-size: 15px;
+  }
+  .haneda {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .haneda p {
+    gap: 7px;
+  }
+}

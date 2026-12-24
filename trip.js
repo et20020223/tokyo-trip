@@ -10,6 +10,15 @@ const sources = {
     "淺草線運行資訊",
     "https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html",
   ],
+  holiday: [
+    "京成年末年始班表",
+    "https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/7NnSa6eV.pdf",
+  ],
+  fuji3: [
+    "富士回遊 3 號",
+    "https://timetables.jreast.co.jp/2701/train/050/054642.html",
+  ],
+  fujiFare: ["特急票價", "https://www.fujikyu-railway.jp/fujikaiyuu/"],
   nex: ["N’EX 票務", "https://www.jreast.co.jp/multi/nex/tickets/"],
   yok: [
     "09:44 逗子行",
@@ -60,12 +69,26 @@ const rail = {
   F: ["富士急行線", "#0072bc"],
   W: ["步行", "#909a98"],
 };
-const stop = (name, action, note, line, dir) => ({
+// Count the alighting station, never the boarding station. Fares are adult paper tickets in JPY.
+const rideInfo = (platform, count, duration, fare) => ({
+  platform,
+  count,
+  duration,
+  fare,
+});
+function minutes(time) {
+  const [h, m] = time.split(":").map(Number);
+  return 60 * h + m;
+}
+const elapsed = (start, end, approx = false) =>
+  (approx ? "約 " : "") + (minutes(end) - minutes(start)) + " 分";
+const stop = (name, action, note, line, dir, info) => ({
   name,
   action,
   note,
   line,
   dir,
+  info,
 });
 const home = stop(
   "APA 淺草橋站北",
@@ -85,6 +108,7 @@ const shinjuku = stop(
   "找黃色 JB 標誌，搭各站停車。",
   "JB",
   "三鷹行或中野行",
+  rideInfo("1", 10, "約 23 分", 210),
 );
 const ticketOffice = [
   1,
@@ -124,6 +148,12 @@ const jrTrain = (id) =>
   "https://timetables.jreast.co.jp/2701/train/" + id + ".html";
 function rapid(back, from, to, dest, id) {
   const title = back ? "成田空港" : dest;
+  const info = rideInfo(
+    back ? "2" : "1 或 2",
+    back ? 14 : 15,
+    elapsed(from, to, !back),
+    1410,
+  );
   return {
     from,
     to,
@@ -141,6 +171,7 @@ function rapid(back, from, to, dest, id) {
             from + " 發車。選擇往成田空港的快速列車。",
             "airportRapid",
             "成田空港行",
+            info,
           ),
           terminalStop(to),
           endAir,
@@ -152,6 +183,7 @@ function rapid(back, from, to, dest, id) {
             from + " 發車。從 JR 閘門進站，找「" + title + "」行快速。",
             "airportRapid",
             title + "行",
+            info,
           ),
           bakuroStop(to),
           home,
@@ -224,6 +256,31 @@ function nex(back, no, from, arrive, leave, to, express, local) {
       ? "成田空港"
       : "千葉";
   const service = "N’EX " + no + " 號";
+  // JR timetable for each service. The return ride ends at Terminal 2.
+  const count = {
+    4: 6,
+    6: 6,
+    8: 2,
+    10: 3,
+    12: 2,
+    13: 1,
+    15: 2,
+    17: 1,
+    19: 2,
+    21: 1,
+  }[no];
+  const nexInfo = rideInfo(
+    back ? "4" : "1 或 2",
+    count,
+    back ? elapsed(leave, to) : elapsed(from, arrive),
+    3140,
+  );
+  const localInfo = rideInfo(
+    back ? "1" : no === 10 ? "3" : "4",
+    2,
+    back ? elapsed(from, arrive) : elapsed(leave, to, true),
+    160,
+  );
   return {
     from,
     to,
@@ -234,6 +291,8 @@ function nex(back, no, from, arrive, leave, to, express, local) {
     rapidEnd,
     source: jrTrain(express),
     connection: jrTrain(local),
+    fareNote:
+      "N’EX 含普通車指定席。東京站折返路段按分段購票估算，合計 ¥3,300。請向售票處說明全程，確認轉乘時如何驗票。",
     note: back
       ? "請先買好特急券，再搭快速到東京站。" + ntime + " 是東京站的發車時間。"
       : "在東京站換車，轉乘時間已留在兩班車之間。若入境較久，請改選下一班有位子的列車。",
@@ -245,7 +304,8 @@ function nex(back, no, from, arrive, leave, to, express, local) {
             "上車",
             from + " 發車。搭往東京的快速列車。",
             "JO",
-            rapidEnd + "行・搭 2 站",
+            rapidEnd + "行",
+            localInfo,
           ),
           stop(
             "東京站 JO19",
@@ -253,6 +313,7 @@ function nex(back, no, from, arrive, leave, to, express, local) {
             arrive + " 到站，轉 " + leave + " 發車的 " + service + "。",
             "N",
             no + " 號・" + nexEnd + "行",
+            nexInfo,
           ),
           terminalStop(to),
           endAir,
@@ -264,13 +325,15 @@ function nex(back, no, from, arrive, leave, to, express, local) {
             from + " 發車。從 JR 閘口進站，找成田エクスプレス。",
             "N",
             no + " 號・" + nexEnd + "行",
+            nexInfo,
           ),
           stop(
             "東京站 JO19",
             "轉乘",
-            arrive + " 到站，不出站。轉 " + leave + " 發車的總武線快速。",
+            arrive + " 到站，轉 " + leave + " 發車的總武線快速。",
             "JO",
-            rapidEnd + "行・搭 2 站",
+            rapidEnd + "行",
+            localInfo,
           ),
           bakuroStop(to),
           home,
@@ -325,8 +388,15 @@ function nex(back, no, from, arrive, leave, to, express, local) {
     links: ["nex", back ? "jx" : "apa"],
   };
 }
-function keisei(back, from, to, train, tx, refTime) {
+function keisei(back, from, to, train, tx, refTime, count) {
   const access = train === "Access 特急";
+  const platform = back ? "2" : access ? "1" : "2 或 3";
+  const info = rideInfo(
+    platform,
+    count,
+    elapsed(from, to),
+    access ? 1380 : 1180,
+  );
   const url =
     "https://keisei.ekitan.com/naritaacs/timetable/onetraintimetable?tx=" +
     tx +
@@ -344,7 +414,7 @@ function keisei(back, from, to, train, tx, refTime) {
     source: url,
     note: back
       ? "請確認列車開往「成田空港」，只到「京成成田」的車無法直達航廈。"
-      : "進站前請確認列車有停「浅草橋」。08:39、09:09 和 09:46 的 Access 特急會通過淺草橋，無法直達。",
+      : "",
     stops: back
       ? [
           stop(
@@ -360,6 +430,7 @@ function keisei(back, from, to, train, tx, refTime) {
             from + " 發車。找往成田空港的" + train + "。",
             access ? ["A", "KS", "SK"] : ["A", "KS"],
             train + "・成田空港行",
+            info,
           ),
           terminalStop(to),
           endAir,
@@ -373,6 +444,7 @@ function keisei(back, from, to, train, tx, refTime) {
               (access ? "依橘色 Sky Access 指標進站。" : "走京成本線通道。"),
             access ? ["SK", "KS", "A"] : ["KS", "A"],
             train + "・" + (access ? "京急久里浜行" : "羽田空港行"),
+            info,
           ),
           stop(
             "淺草橋 A16",
@@ -424,7 +496,7 @@ function keisei(back, from, to, train, tx, refTime) {
           "この電車は乗り換えなしで浅草橋駅まで行きますか？",
           "Does this train go directly to Asakusabashi Station?",
         ],
-    links: ["keisei", "toei", back ? "jx" : "apa"],
+    links: ["keisei", "toei", ...(back ? ["jx"] : ["holiday", "apa"])],
   };
 }
 const airportTrains = {
@@ -440,13 +512,21 @@ const airportTrains = {
     },
     {
       label: "京成直通",
-      selected: 0,
+      selected: 1,
       trips: [
-        keisei(false, "07:50", "08:56", "Access 特急", "5730110-119-754H", 750),
-        keisei(false, "08:20", "09:53", "特急", "940110-981-852K", 820),
-        keisei(false, "10:15", "11:53", "快速", "940110-1034-1062K", 1015),
-        keisei(false, "10:34", "12:12", "快速", "940110-1042-1000T", 1034),
-        keisei(false, "10:54", "12:33", "快速", "940110-1051-1064K", 1054),
+        keisei(
+          false,
+          "07:50",
+          "08:56",
+          "Access 特急",
+          "5730110-119-754H",
+          750,
+          13,
+        ),
+        keisei(false, "08:20", "09:53", "特急", "940110-981-852K", 820, 19),
+        keisei(false, "10:15", "11:53", "快速", "940110-1034-1062K", 1015, 28),
+        keisei(false, "10:34", "12:12", "快速", "940110-1042-1000T", 1034, 28),
+        keisei(false, "10:54", "12:33", "快速", "940110-1051-1064K", 1054, 28),
       ],
     },
     {
@@ -520,11 +600,35 @@ const airportTrains = {
       label: "京成直通",
       selected: 3,
       trips: [
-        keisei(true, "08:28", "09:38", "Access 特急", "5730100-226-729Tb", 939),
-        keisei(true, "09:17", "10:29", "Access 特急", "5730100-231-803K", 1030),
-        keisei(true, "09:38", "10:44", "Access 特急", "5730100-235-843T", 1045),
-        keisei(true, "10:35", "11:45", "快特", "940100-1478-1069K", 1146),
-        keisei(true, "11:05", "12:26", "快速", "940100-1490-1071K", 1227),
+        keisei(
+          true,
+          "08:28",
+          "09:38",
+          "Access 特急",
+          "5730100-226-729Tb",
+          939,
+          12,
+        ),
+        keisei(
+          true,
+          "09:17",
+          "10:29",
+          "Access 特急",
+          "5730100-231-803K",
+          1030,
+          12,
+        ),
+        keisei(
+          true,
+          "09:38",
+          "10:44",
+          "Access 特急",
+          "5730100-235-843T",
+          1045,
+          12,
+        ),
+        keisei(true, "10:35", "11:45", "快特", "940100-1478-1069K", 1146, 14),
+        keisei(true, "11:05", "12:26", "快速", "940100-1490-1071K", 1227, 27),
       ],
     },
     {
@@ -601,7 +705,8 @@ const routes = {
             "上車",
             "確認黃色 JB 標誌。",
             "JB",
-            "三鷹行或中野行・搭 1 站",
+            "三鷹行或中野行",
+            rideInfo("1", 1, "約 2 分", 160),
           ),
           stop(
             "秋葉原 JB19",
@@ -645,14 +750,16 @@ const routes = {
             "上車",
             "往來時的反方向搭。",
             "JB",
-            "千葉行或津田沼行・搭 1 站",
+            "千葉行或津田沼行",
+            rideInfo("6", 1, "約 2 分", 160),
           ),
           stop(
             "淺草橋 JB20 → A16",
             "轉乘",
             "JR 東口出站，依「都営浅草線」指標轉乘。",
             "A",
-            "押上行或青砥行・搭 2 站",
+            "押上行或青砥行",
+            rideInfo("2", 2, "約 3 分", 180),
           ),
           stop(
             "淺草 A18",
@@ -673,7 +780,8 @@ const routes = {
             "上車",
             "從 JR 站外轉往地下的「つくばエクスプレス」。",
             "TX",
-            "つくば行或守谷行・搭 2 站",
+            "つくば行或守谷行",
+            rideInfo("1 或 2", 2, "約 5 分", 230),
           ),
           stop(
             "淺草 TX03",
@@ -700,9 +808,10 @@ const routes = {
           stop(
             "新宿",
             "轉乘",
-            "先訂好來回指定席，找車身標示「富士回遊」的車廂。",
+            "以 07:30 發車為例。先訂好來回指定席，找車身標示「富士回遊」的車廂。",
             ["JC", "F"],
-            "特急富士回遊・河口湖行",
+            "富士回遊 3 號・河口湖行",
+            rideInfo("10", 8, "118 分", 4200),
           ),
           stop("河口湖", "下車", "先核對回程車次與集合點，再前往湖畔。"),
         ],
@@ -719,7 +828,9 @@ const routes = {
           ],
           [21, "抵達河口湖", "按當天的天氣與回程班次安排拍照時間。"],
         ],
-        links: ["ticket", "jr"],
+        links: ["fuji3", "fujiFare", "ticket", "jr"],
+        fareNote:
+          "以新宿 07:30 發、河口湖 09:28 到的富士回遊 3 號為例。特急票價含普通車指定席，兩段分開購票估算。",
       },
     ],
   ],
@@ -743,13 +854,15 @@ const routes = {
             "09:44 搭往「逗子」的快速列車。",
             ["JO", "Y"],
             "逗子行",
+            rideInfo("1", 8, "約 36 分", 620),
           ),
           stop(
             "橫濱 JO13 → MM01",
             "轉乘",
             "約 10:20 抵達，出 JR 閘門後找「みなとみらい線」。",
             "MM",
-            "元町・中華街行",
+            "各站停車・元町・中華街行",
+            rideInfo("1", 2, "約 3 分", 200),
           ),
           stop(
             "港未來 MM03",
@@ -789,7 +902,8 @@ const routes = {
             "上車",
             "購物後回到港未來站。",
             "MM",
-            "往橫濱，如渋谷行或和光市行",
+            "各站停車往橫濱，如渋谷行或和光市行",
+            rideInfo("2", 2, "約 3 分", 200),
           ),
           stop(
             "橫濱 MM01 → JO13",
@@ -797,6 +911,7 @@ const routes = {
             "出閘後轉 JR，找 9 號月台，12:24 發車。",
             "Y",
             "逗子行",
+            rideInfo("9", 6, "約 30 分", 440),
           ),
           stop("鎌倉 JO07", "下車", "約 12:54 抵達。北鎌倉的下一站才是鎌倉。"),
         ],
@@ -814,9 +929,10 @@ const routes = {
           stop(
             "鎌倉 EN15",
             "上車",
-            "約 15:30 回鎌倉站，依「江ノ電」指標進站。",
+            "約 15:30 回鎌倉站，依「江ノ電」指標進站。特殊日期也可能開放 5 號月台，請看現場指示。",
             "EN",
             "藤沢行",
+            rideInfo("3", 5, "約 11 分", 220),
           ),
           stop(
             "稻村崎 EN10",
@@ -845,13 +961,15 @@ const routes = {
             "搭往新宿方向的各站停車。",
             "JB",
             "三鷹行或中野行",
+            rideInfo("1", 9, "約 20 分", "全程 ¥260"),
           ),
           stop(
             "代代木 JB11 → JY18",
             "轉乘",
-            "依綠色山手線標示走。",
+            "在站內依綠色山手線標示換車，不出閘。淺草橋到原宿合計 ¥260。",
             "JY",
-            "內環往渋谷、品川・搭 1 站",
+            "內環往渋谷、品川",
+            rideInfo("2", 1, "約 2 分", "已含"),
           ),
           stop(
             "原宿 JY19",
@@ -878,7 +996,8 @@ const routes = {
             "上車",
             "回到 JR 原宿站。",
             "JY",
-            "內環往渋谷、品川・搭 1 站",
+            "內環往渋谷、品川",
+            rideInfo("1", 1, "約 2 分", 160),
           ),
           stop("澀谷 JY20", "下車", "往八公口，前往十字路口與道玄坂。"),
         ],
@@ -901,6 +1020,7 @@ const routes = {
             "出 JR 閘門，轉小田急線。請選各站停車。",
             "OH",
             "各站停車・例如本厚木行",
+            rideInfo("8 或 9", 9, "約 16 分", 200),
           ),
           stop(
             "豪德寺 OH10",
@@ -929,13 +1049,21 @@ const routes = {
             "W",
             "步行約 15 分鐘到車站",
           ),
-          stop("豪德寺 OH10", "上車", "搭小田急各站停車。", "OH", "新宿行"),
+          stop(
+            "豪德寺 OH10",
+            "上車",
+            "搭小田急各站停車。",
+            "OH",
+            "新宿行",
+            rideInfo("2", 9, "約 16 分", 200),
+          ),
           stop(
             "新宿 M08",
             "轉乘",
             "換東京 Metro，找紅色 M 標誌。",
             "M",
             "池袋行",
+            rideInfo("2", 8, "約 16 分", 210),
           ),
           stop("銀座 M16", "下車", "往銀座四丁目路口。"),
         ],
@@ -954,7 +1082,8 @@ const routes = {
             "上車",
             "搭往池袋方向的丸之內線。",
             "M",
-            "池袋行・搭 1 站",
+            "池袋行",
+            rideInfo("4", 1, "約 2 分", 180),
           ),
           stop(
             "東京 M17",
