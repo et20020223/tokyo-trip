@@ -1,0 +1,266 @@
+const $ = (s) => document.querySelector(s);
+const main = $("main"),
+  dialog = $("dialog"),
+  guide = $("#guide");
+const num = (n) => String(n + 1).padStart(2, "0");
+const tabs = [
+  ["day", "calendar", "每日行程"],
+  ["rail", "train", "搭車攻略"],
+  ["info", "bed", "航班住宿"],
+  ["saved", "bookmark", "我的收藏"],
+];
+let current = 0,
+  view = "day",
+  activeRoute,
+  timer;
+let saved = new Set();
+try {
+  saved = new Set(JSON.parse(localStorage.getItem("tokyo:saved") || "[]"));
+} catch {}
+const ext = (href, label, cls = "") =>
+  `<a class="${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}${icon("up", 15)}</a>`;
+const official = (k) => ext(sources[k][1], sources[k][0]);
+const maps = (q) =>
+  "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const mapLink = (q, l = "地圖") => ext(maps(q), icon("pin", 16) + l);
+function pic(i) {
+  const cols = i >= 16 ? 4 : 3,
+    n = i >= 16 ? i - 16 : i;
+  return `<div aria-hidden="true" class="pic"><span style="background-image:url(${cols === 4 ? "places" : "trains"}.jpg);background-size:${100 * cols}% 100%;width:100%;height:${100 * cols}%;background-position:${((n % cols) * 100) / (cols - 1)}% 0;top:-${Math.floor(n / cols) * 100}%"></span></div>`;
+}
+function notify(message) {
+  $("#toast").textContent = message;
+  $("#toast").classList.add("show");
+  clearTimeout(timer);
+  timer = setTimeout(() => $("#toast").classList.remove("show"), 2000);
+}
+const guideButton = (key) =>
+  `<button class="go" data-route="${key}">${icon("train", 17)}搭車攻略${icon("right", 14)}</button>`;
+function item(d, j) {
+  const [time, title, desc, img, q, key, source, other] = days[d][4][j],
+    id = d + "-" + j;
+  return `<li class="event"><div class="when">${time}</div><article>${pic(img)}
+ <div class="place"><h3>${title}</h3><p>${desc}</p>
+ <div class="actions">${key ? guideButton(key) : ""}${q ? mapLink(q, other ? "淺草寺" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source ? official(source) : ""}</div></div>
+ <button class="save" aria-label="收藏${title}" data-save="${id}" aria-pressed="${saved.has(id)}">${icon("bookmark", 21)}</button></article></li>`;
+}
+function flights(back = false) {
+  const codes = back
+    ? ["NRT", "成田 T2", "TPE", "桃園"]
+    : ["TPE", "桃園", "NRT", "成田 T1"];
+  return `<div class="ticket"><div class="row"><strong>${back ? "星宇航空　JX803" : "樂桃航空　MM622"}</strong><small>${back ? "01/05（二）" : "12/31（四）"}</small></div>
+ <div class="flight"><div><b>${codes[0]}</b>${codes[1]}</div><span>${icon("plane", 25)}</span><div><b>${codes[2]}</b>${codes[3]}</div></div>
+ <div class="ticketFoot">${icon("clock", 16)}${back ? "15:40 起飛　·　18:45 抵台" : "06:50 抵達成田機場"}</div></div>`;
+}
+function stay() {
+  return `<section class="side stay"><h3>${icon("bed", 22)}住宿資訊</h3>
+ <div class="stayinfo">${pic(17)}<div><strong>APA 淺草橋站北</strong><p>12/31 入住　·　1/5 退房</p></div></div>
+ <p>東京都台東區淺草橋 3-1-10</p><p>都營淺草橋 A4 步行 3 分鐘<br>JR 淺草橋東口步行 4 分鐘</p>
+ <div class="actions">${mapLink(hotel, "飯店地圖")}${official("apa")}</div></section>`;
+}
+function routeList(keys) {
+  return keys
+    .map(
+      (key) =>
+        `<button class="routeLink" data-route="${key}">${icon("train", 19)}<span>${routes[key][0]}</span>${icon("right", 17)}</button>`,
+    )
+    .join("");
+}
+function sidebar() {
+  const back = current >= 3;
+  return `<aside><section class="side"><h3>${icon("plane", 21)}航班資訊<a href="#info">查看全部 ${icon("right", 14)}</a></h3>${flights(back)}</section>
+ ${stay()}<section class="side"><h3>${icon("train", 21)}機場交通</h3>${routeList(["arrival", "departure"])}<p class="note">出發前請確認京成與淺草線是否恢復直通。${official("keisei")}</p></section></aside>`;
+}
+function itinerary() {
+  const [, , , heading, items, keys] = days[current];
+  const stops = items
+    .filter((item) => item[4] !== "桃園國際機場")
+    .map((x) => x[4])
+    .filter(Boolean)
+    .filter((x, i, arr) => i === arr.indexOf(x));
+  if (current > 0 && current < 5) stops.unshift(hotel);
+  const url =
+    "https://www.google.com/maps/dir/" +
+    stops.map(encodeURIComponent).join("/") +
+    "/";
+  return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
+ <ol>${items.map((_, i) => item(current, i)).join("")}</ol>
+ <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
+}
+function transport() {
+  return `<div class="columns"><section><div class="dayheading"><h2>搭車攻略</h2></div><p class="intro">選擇路段，查看圖解步驟、行車方向和轉乘站。虛線表示步行。</p>
+ ${days.map(([date, , title, , , keys], i) => `<section class="group"><h3><small>${date}</small>${title}</h3>${routeList(keys)}</section>`).join("")}</section>
+ <aside><section class="side"><h3>${icon("info")}出發前確認</h3><p>京成與都營淺草線直通若未恢復，往返機場請改用 JR 備案。跨年期間請再次查詢假日時刻。</p><div class="actions">${official("keisei")}${official("toei")}</div></section>
+ <section class="side"><h3>${icon("train")}路線顏色</h3>${Object.entries(rail)
+   .filter(([key]) => key !== "W")
+   .map(
+     ([k, [label, color]]) =>
+       `<div class="legend"><i style="background:${color}"></i>${label}</div>`,
+   )
+   .join(
+     "",
+   )}<p>特急 N’EX 用列車代表紅色。路線與車種請一併核對。</p>${official("jr")}</section></aside></div>`;
+}
+function travelInfo() {
+  return `<div class="dayheading"><h2>航班與住宿</h2></div><div class="infoGrid">${[
+    false,
+    true,
+  ]
+    .map(
+      (
+        b,
+      ) => `<section class="side"><h3>${icon("plane")}${b ? "回程・日本 → 台灣" : "去程・台灣 → 日本"}</h3>${flights(b)}
+ <p>${b ? "1/3 15:40 起可手機報到。建議 1/5 最晚 12:40 到成田第二航廈 3 樓。若有托運行李，請至星宇櫃檯辦理。" : "入境領完行李前往 B1。京成直通若未恢復，搭 JR 成田特快至東京站轉車。"}</p>
+ <div class="actions">${guideButton(b ? "departure" : "arrival")}${official(b ? "jx" : "peach")}</div></section>`,
+    )
+    .join("")}${stay()}</div>`;
+}
+function favorites() {
+  let html = "";
+  days.forEach(([date, , name, , items], d) => {
+    const cards = items
+      .map((_, i) => (saved.has(d + "-" + i) ? item(d, i) : ""))
+      .join("");
+    if (cards)
+      html += `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`;
+  });
+  return `<div class="columns"><section><div class="dayheading"><h2>我的收藏</h2></div>${html || '<div class="empty">' + icon("bookmark", 35) + '<h3>還沒有收藏的行程</h3><p>點行程右上角的書籤，就能在這台裝置上快速找到它。</p><a href="#day-1">回到每日行程 →</a></div>'}</section>${sidebar()}</div>`;
+}
+function render() {
+  if (dialog.open) dialog.close();
+  const hash = location.hash.slice(1);
+  view = ["saved", "rail", "info"].includes(hash) ? hash : "day";
+  if (view === "day")
+    current = /^day-[1-6]$/.test(hash) ? +hash.slice(-1) - 1 : 0;
+  document.body.dataset.view = view;
+  $("nav").innerHTML = tabs
+    .map(
+      ([key, ic, txt]) =>
+        `<a href="#${key === "day" ? "day-" + (current + 1) : key}" ${view === key ? 'aria-current="page"' : ""}>${icon(ic)}${txt}</a>`,
+    )
+    .join("");
+  $("#days").innerHTML = days
+    .map(
+      ([date, week, title], i) =>
+        `<a href="#day-${i + 1}" ${current === i ? 'aria-current="date"' : ""}>${sketch(i)}<span><small>${date} <em>${week}</em></small><b>${title}</b></span></a>`,
+    )
+    .join("");
+  main.innerHTML = {
+    day: itinerary,
+    rail: transport,
+    info: travelInfo,
+    saved: favorites,
+  }[view]();
+  document.title =
+    (view === "day"
+      ? days[current][0] + " " + days[current][2]
+      : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
+}
+function diagram(stops) {
+  return stops
+    .map(
+      (
+        { name, action, note, line, dir },
+        i,
+      ) => `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div>
+ <p>${note}</p>${line ? `<div class="leg ${line === "W" ? "dashed" : ""}" style="--line:${rail[line][1]}">${icon(line === "W" ? "walk" : "train", 21)}<span>${rail[line][0]}・${dir}</span></div>` : ""}</div>`,
+    )
+    .join("");
+}
+function phrases(say) {
+  return `<div class="say"><small>可直接出示給店員或站務員</small>${say.map((s, i) => `<div><span lang="${i ? "en" : "ja"}">${s}</span><button data-copy>${icon("copy", 16)}複製</button></div>`).join("")}</div>`;
+}
+function openGuide(key, idx = 0) {
+  activeRoute = key;
+  const [title, from, to, variants] = routes[key],
+    r = variants[idx];
+  const isAirport = key === "arrival" || key === "departure";
+  const link =
+    "https://www.google.com/maps/dir/?api=1&origin=" +
+    encodeURIComponent(from) +
+    "&destination=" +
+    encodeURIComponent(to) +
+    "&travelmode=transit";
+  guide.innerHTML = `<div class="modalTop"><div><small>搭車攻略</small><h2 id="routeTitle">${title}</h2></div><button data-close aria-label="關閉攻略">${icon("x", 24)}</button></div>
+ <div class="inside">
+ ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
+ ${isAirport ? `<div class="caution">${icon("info", 18)}<span>搭京成前請確認已恢復直通。${official("keisei")}。</span></div>` : ""}
+ ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
+ ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
+ <section class="diagram"><h3>怎麼搭・車種、方向與轉乘</h3>${diagram(r.stops)}</section>
+ ${
+   r.steps
+     ? `<section class="steps"><h3>${key === "arrival" ? "抵達機場後怎麼搭" : key === "departure" ? "從飯店出發怎麼搭" : "圖解搭乘步驟"}</h3><small>圖片為 AI 示意，請依現場標示和手上的車票搭乘。</small>
+ ${r.steps.map(([image, title, desc], i) => `<div class="step">${pic(image)}<div><h4>${i + 1}. ${title}</h4><p>${desc}</p></div></div>${r.say && i === 1 ? phrases(r.say) : ""}`).join("")}</section>`
+     : ""
+ }
+ <div class="actions sources">${(r.links || []).map(official).join("")}</div>
+ </div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+  if (variants.length > 1)
+    guide.querySelector("[aria-pressed=true]").focus({ preventScroll: true });
+}
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("button");
+  if (!el) return;
+  const data = el.dataset;
+  if (data.jump)
+    guide.querySelector(data.jump).scrollIntoView({ block: "start" });
+  if (data.route) openGuide(data.route);
+  if (data.variant !== undefined) openGuide(activeRoute, +data.variant);
+  if ("close" in data) dialog.close();
+  if (data.save) {
+    const k = data.save,
+      add = !saved.has(k);
+    if (add) saved.add(k);
+    else saved.delete(k);
+    el.setAttribute("aria-pressed", add);
+    try {
+      localStorage.setItem("tokyo:saved", JSON.stringify([...saved]));
+      notify(add ? "已加入我的收藏" : "已移除收藏");
+    } catch {
+      notify("僅本次瀏覽保留變更");
+    }
+    if (view === "saved") main.innerHTML = favorites();
+  }
+  if ("copy" in data) {
+    const line = el.previousElementSibling;
+    try {
+      await navigator.clipboard.writeText(line.textContent);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      if (!document.execCommand("copy")) {
+        el.textContent = "請手動複製";
+        return;
+      }
+      getSelection().removeAllRanges();
+    }
+    el.innerHTML = icon("check", 16) + "已複製";
+    setTimeout(() => (el.innerHTML = icon("copy", 16) + "複製"), 2000);
+  }
+});
+dialog.addEventListener("click", (e) => {
+  if (e.target === dialog) dialog.close();
+});
+window.addEventListener("hashchange", () => {
+  render();
+  window.scrollTo(0, 0);
+});
+render();
+
+const tokyoClock = new Intl.DateTimeFormat("zh-TW", {
+  timeZone: "Asia/Tokyo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+function tick() {
+  $(".local").innerHTML =
+    icon("clock", 15) + "東京 " + tokyoClock.format(new Date());
+}
+tick();
+setInterval(tick, 15000);

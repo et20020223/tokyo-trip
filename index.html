@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#faf8f2" />
+    <title>東京冬旅｜六天五夜跨年手帖</title>
+    <meta
+      name="description"
+      content="東京跨年六日行程，從成田機場到淺草橋、河口湖、橫濱與鎌倉。逐站搭車攻略、航班與住宿資訊。"
+    />
+    <link rel="icon" href="fuji.svg" />
+    <link
+      rel="preload"
+      href="title.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="art.js"></script>
+    <script defer src="trip.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#day-1"
+          ><img src="fuji.svg" width="54" height="42" alt="" />東京旅帖</a
+        >
+        <nav aria-label="主要選單"></nav>
+        <span class="local"></span>
+      </div>
+    </header>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">TOKYO WINTER TRIP</div>
+        <h1>東京冬旅<span>跨年</span></h1>
+        <div class="dates">2026.12.31 <i></i> 2027.01.05 <b>6 天 5 夜</b></div>
+      </div>
+    </section>
+    <div class="daystrip">
+      <div class="wrap" id="days" role="navigation" aria-label="選擇日期"></div>
+    </div>
+    <main class="wrap" id="main"></main>
+    <dialog aria-labelledby="routeTitle"><div id="guide"></div></dialog>
+    <div id="toast" role="status"></div>
+    <footer class="wrap">
+      <span>東京冬旅　·　2026 – 2027</span
+      ><span
+        >除桃園抵達時間外均為日本時間。圖片為 AI
+        示意，班次與月台以現場公告為準。</span
+      >
+    </footer>
+    <noscript>請開啟 JavaScript 查看行程與搭車攻略。</noscript>
+  </body>
+</html>
