@@ -1,0 +1,212 @@
+// The Asakusa branch's published food menu. null means no verified price.
+const noodleItems = [
+  ["鴨らーめん", "鴨肉拉麵", 1080, "初訪推薦。湯底用鴨、蔥和水熬煮，先喝一口原湯再拌蔥。"],
+  [
+    "上鴨らーめん",
+    "上選鴨肉拉麵",
+    1480,
+    "比基本款多配料，內容請看機台上的「上」。",
+  ],
+  [
+    "特上鴨らーめん",
+    "特上鴨肉拉麵",
+    1580,
+    "想一次吃到鴨肉、餛飩、筍乾和滷蛋，選這碗。",
+  ],
+  ["鴨コンフィ麺", "油封鴨肉拉麵", 1360, "想多吃鴨肉，找「コンフィ」。"],
+  ["鴨汁つけそば", "鴨汁沾麵", 1100, "麵和熱沾汁分開上桌，夾一小口麵沾著吃。"],
+  [
+    "上鴨汁つけそば",
+    "上選鴨汁沾麵",
+    1500,
+    "「上」是配料升級，想加麵量要另看「大盛」。",
+  ],
+  [
+    "特上鴨汁つけそば",
+    "特上鴨汁沾麵",
+    1600,
+    "沾麵的豪華版。配料以當日機台照片為準。",
+  ],
+  ["親子丼", "滑蛋親子丼", 420, "也叫「飲める親子丼」，蛋液偏流動。"],
+  ["鴨肉ワンタン", "鴨肉餛飩", null, "薄皮包鴨肉餡。"],
+  ["鴨コンフィ", "油封鴨肉", 280, "單加鴨肉，不含麵。"],
+  ["メンマ", "筍乾", null, "調味竹筍。"],
+  ["煮卵", "滷蛋", 150, "也可能標示「味玉」。"],
+];
+const noodleSections = [
+  ["湯拉麵", 0, 4],
+  ["沾麵", 4, 7],
+  ["飯與加料", 7, 12],
+];
+const noodlePhrases = [
+  ["請問要先買餐券嗎？", "先に食券を買いますか？"],
+  ["我們有兩位。", "二人です。"],
+  ["請問今天的三種蔥各是什麼？", "今日のねぎは、それぞれ何ですか？"],
+  ["請問可以刷卡嗎？", "カードは使えますか？"],
+  ["請問可以給我稀釋沾汁的高湯嗎？", "スープ割りをお願いします。"],
+  ["請問可以看過敏原資訊嗎？", "アレルギー表示を見せていただけますか？"],
+];
+const noodleShop = "らーめん 鴨to葱 浅草店 東京都台東区雷門2-17-9";
+const noodleSources = {
+  shop: "https://www.kamotonegi.com/shoprisuto/asakusa/",
+  holiday: "https://www.kamotonegi.com/news/",
+  store: "https://tabelog.com/tokyo/A1311/A131102/13313487/",
+  menu: "https://tabelog.com/tokyo/A1311/A131102/13313487/dtlmenu/",
+  prices: "https://ramenzubatto.livedoor.blog/archives/28471000.html",
+  onion: "https://ikemen3.blog.jp/archives/1082987501.html",
+  booking: "https://www.tablecheck.com/kamotonegi-asakusa/reserve/message",
+};
+const yen = (n) => "¥" + n.toLocaleString("en-US");
+let noodleTab = 0;
+const bowlCounts = noodleItems.map(() => 0);
+try {
+  const savedCounts = JSON.parse(sessionStorage.getItem("tokyo:ramen-asakusa"));
+  if (Array.isArray(savedCounts))
+    bowlCounts.forEach((_, i) => {
+      const n = savedCounts[i];
+      if (Number.isInteger(n) && n >= 0 && n <= 99) bowlCounts[i] = n;
+    });
+} catch {}
+function menuRows() {
+  const [, start, end] = noodleSections[noodleTab];
+  return noodleItems
+    .slice(start, end)
+    .map(([jp, zh, price, note], j) => {
+      const i = j + start,
+        n = bowlCounts[i];
+      return `<li class="dish" data-selected="${n > 0}"><div><strong lang="ja">${jp}</strong><b>${zh}</b><p>${note}</p></div>
+ <div class="dishPrice">${price === null ? "<small>現場價</small>" : yen(price)}
+ <div class="servings">${n ? `<button aria-label="減少一份${zh}" data-count="${i}" data-step="-1">−</button><span>${n}</span>` : ""}<button aria-label="加一份${zh}" data-count="${i}" data-step="1" ${n >= 99 ? "disabled" : ""}>＋</button></div></div></li>`;
+    })
+    .join("");
+}
+function ticketTotal() {
+  const n = bowlCounts.reduce((a, b) => a + b, 0);
+  const amount = bowlCounts.reduce(
+    (a, b, i) => a + b * (noodleItems[i][2] ?? 0),
+    0,
+  );
+  const unknown = bowlCounts.some((b, i) => b && noodleItems[i][2] === null);
+  if (!n)
+    return "<span>按「＋」加入點餐小抄</span><small>僅供對照，不會送出訂單</small>";
+  return `<div><b>${n} 份 ・ ${amount ? "約 " + yen(amount) : "現場計價"}</b>${unknown && amount ? "<small>另加現場價品項</small>" : ""}</div><button class="inkBtn" data-ticket>出示日文 ${icon("right", 15)}</button>`;
+}
+function showTicket() {
+  const rows = noodleItems
+    .map(([jp], i) =>
+      bowlCounts[i]
+        ? `<li><span>${jp}</span><b>× ${bowlCounts[i]}</b></li>`
+        : "",
+    )
+    .join("");
+  guide.innerHTML = `<div class="modalTop"><div><small>點餐小抄・淺草店</small><h2 id="routeTitle" lang="ja">食券を買いたいです</h2></div><button data-close aria-label="關閉小抄">${icon("x", 24)}</button></div>
+ <div class="inside ramenSlip"><p lang="ja">券売機でどのボタンを押せばいいですか？</p>
+ <ul lang="ja">${rows}</ul><p>請店員協助找出餐券機上的按鈕。還需要在機台付款、取票。</p>
+ <div class="actions"><button class="inkBtn" data-close>繼續選餐</button><button data-clear-menu>清空小抄</button></div></div>`;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+function ramenPage() {
+  return `<div class="ramenPage">
+ <section class="ramenCover">
+ <div class="ramenIntro">
+ <div class="eyebrow">ASAKUSA　/　淺草・雷門</div>
+ <h2>鴨<span>to</span>蔥 <small>淺草店</small></h2>
+ <p lang="ja">らーめん 鴨to葱 浅草店</p>
+ <div class="ramenFacts"><span>${icon("clock", 17)}24 小時營業</span><span>${icon("walk", 18)}雷門步行約 30 秒</span></div>
+ <div class="actions">${ext(maps(noodleShop), icon("pin", 17) + "店家地圖", "inkBtn")}<button data-save="ramen" aria-pressed="${saved.has("ramen")}" class="saveShop">${icon("bookmark", 17)}收藏店家</button></div>
+ </div><img src="ramen.svg" alt="鴨肉拉麵、烤白蔥及青蔥的插畫" />
+ </section>
+ <div class="ramenNav">${[
+   ["menu", "中日菜單"],
+   ["how", "怎麼點餐"],
+   ["visit", "到店資訊"],
+   ["talk", "日文小抄"],
+ ]
+   .map(
+     ([id, t]) =>
+       `<button data-section="${id}">${t}${icon("down", 14)}</button>`,
+   )
+   .join("")}</div>
+ <div class="noodleGrid">
+ <div>
+ <section class="noodlePanel" id="menu">
+ <div class="row"><h3>${icon("bowl", 23)}中日對照菜單</h3><small>日圓參考價</small></div>
+ <div class="flavors" role="group" aria-label="餐點分類">${noodleSections.map(([label], i) => `<button data-flavor="${i}" aria-pressed="${noodleTab === i}">${label}</button>`).join("")}</div>
+ <ul class="dishList">${menuRows()}</ul>
+ <div class="ticketSum" aria-live="polite">${ticketTotal()}</div>
+ <p class="ramenFine">品名依淺草店公開菜單，金額參考到店紀錄。售價、配料與供應以當天餐券機為準。</p>
+ </section>
+ <section class="noodlePanel" id="how">
+ <h3>${icon("list", 21)}餐券機怎麼用</h3>
+ <ol class="kiosk">
+ <li><strong>先看排隊方向，再買餐券</strong><p>在店門口找「券売機」。有人排隊時先找「最後尾」隊尾，依店員指示上前操作。若看到「中文」可切換語言。</p></li>
+ <li><strong>選主餐和加料</strong><p>湯麵找「らーめん」，沾麵找「つけそば」。想加蛋找「煮卵」。標示「売切」代表已售完。</p></li>
+ <li><strong>選蔥・今月の葱</strong><p>點鴨拉麵時，若出現 1、2、3 號蔥，對照當月看板選兩種。每月會換，別只記號碼。</p>
+ <dl class="negi"><div><dt lang="ja">丸太白葱</dt><dd>粗切白蔥，烤過帶甜味</dd></div><div><dt lang="ja">白髪ねぎ</dt><dd>細絲白蔥，口感清脆</dd></div><div><dt lang="ja">九条葱</dt><dd>九條蔥，青蔥香氣明顯</dd></div></dl></li>
+ <li><strong>付款、取票，再交給店員</strong><p>確認品項、數量與合計金額後付款，取走「食券」及「お釣り」找零。把餐券交給店員，依指示入座。</p></li>
+ </ol></section>
+ </div>
+ <div>
+ <section class="noodlePanel" id="visit"><h3>${icon("pin", 21)}到店資訊</h3>
+ <p class="newYear"><b>12/31 至 1/2 照常營業</b>淺草店跨年期間維持 24 小時營業。${ext(noodleSources.holiday, "跨年公告")}</p>
+ <dl class="shopNotes">
+ <dt>地址與交通</dt><dd lang="ja">東京都台東区雷門 2-17-9</dd>
+ <dd>銀座線淺草站 1 號出口約 1 分鐘，都營淺草站 A4 出口約 2 分鐘。若從秋葉原搭筑波快線，請先走到雷門。跨年人潮多，依現場動線繞行。</dd>
+ <dd class="actions">${ext(directions("浅草寺 雷門", noodleShop, "walking"), "雷門走到店裡")}${ext(directions(hotel, noodleShop, "transit"), "從飯店出發")}</dd>
+ <dd class="actions">${guideButton("asakusa")}從秋葉原到淺草</dd>
+ <dt>付款與預算</dt><dd>基本款加親子丼約 ¥1,500，建議每人備 ¥2,000 現金。官網標示不收信用卡和電子支付，食べログ則列有刷卡和掃碼選項。請看機台標誌，別只帶交通卡。</dd>
+ <dt>預約與座位</dt><dd>1～4 人可直接到店排隊。官網提供週一至週五 11:00～22:00、每小時一梯的 5～12 人團體預約。全店禁菸。</dd>
+ <dd class="actions">${ext(noodleSources.booking, "團體預約")}<a href="tel:+81358306706">03-5830-6706</a></dd></dl>
+ </section>
+ <section class="noodlePanel" id="talk"><h3>${icon("copy", 20)}日文小抄</h3>
+ ${noodlePhrases.map(([zh, jp]) => `<div class="shopPhrase"><small>${zh}</small><div><span lang="ja">${jp}</span><button data-copy aria-label="複製日文，${zh}">${icon("copy", 15)}複製</button></div></div>`).join("")}
+ </section></div>
+ </div>
+ <div class="actions sources noodleRefs"><strong>資料來源</strong>
+ ${[
+   ["shop", "淺草店官網"],
+   ["menu", "店家菜單"],
+   ["store", "交通與付款"],
+   ["prices", "價目參考"],
+   ["onion", "選蔥方式"],
+ ]
+   .map(([key, label]) => ext(noodleSources[key], label))
+   .join("")}
+ </div>
+ <div class="footnav"><a href="#day-1">← 12/31 淺草行程</a></div>
+ </div>`;
+}
+document.addEventListener("click", (e) => {
+  if (view !== "ramen") return;
+  const button = e.target.closest("button");
+  if (!button) return;
+  const d = button.dataset;
+  if (d.section)
+    document.getElementById(d.section).scrollIntoView({ block: "start" });
+  if ("ticket" in d) showTicket();
+  if (d.flavor !== undefined) {
+    noodleTab = Number(d.flavor);
+    document
+      .querySelectorAll("[data-flavor]")
+      .forEach((b) => b.setAttribute("aria-pressed", b === button));
+    $(".dishList").innerHTML = menuRows();
+  }
+  if (d.count !== undefined || "clearMenu" in d) {
+    if ("clearMenu" in d) {
+      bowlCounts.fill(0);
+      dialog.close();
+    } else bowlCounts[d.count] += Number(d.step);
+    try {
+      sessionStorage.setItem("tokyo:ramen-asakusa", JSON.stringify(bowlCounts));
+    } catch {}
+    $(".dishList").innerHTML = menuRows();
+    $(".ticketSum").innerHTML = ticketTotal();
+    if (d.count !== undefined) {
+      const key = `[data-count="${d.count}"]`;
+      ($(key + `[data-step="${d.step}"]:enabled`) || $(key + ":enabled")).focus(
+        { preventScroll: true },
+      );
+    } else $(".flavors [aria-pressed=true]").focus({ preventScroll: true });
+  }
+});

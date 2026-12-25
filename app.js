@@ -6,6 +6,7 @@ const num = (n) => String(n + 1).padStart(2, "0");
 const tabs = [
   ["day", "calendar", "每日行程"],
   ["rail", "train", "搭車攻略"],
+  ["ramen", "bowl", "拉麵攻略"],
   ["info", "bed", "航班住宿"],
   ["saved", "bookmark", "我的收藏"],
 ];
@@ -41,7 +42,7 @@ function item(d, j) {
     id = d + "-" + j;
   return `<li class="event"><div class="when">${time}</div><article>${pic(img)}
  <div class="place"><h3>${title}</h3><p>${desc}</p>
- <div class="actions">${key ? guideButton(key) : ""}${q ? mapLink(q, other ? "淺草寺" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source ? official(source) : ""}</div></div>
+ <div class="actions">${key ? guideButton(key) : ""}${key === "asakusa" ? `<a class="go" href="#ramen">${icon("bowl", 17)}鴨to蔥菜單</a>` : ""}${q ? mapLink(q, other ? "淺草寺" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source ? official(source) : ""}</div></div>
  <button class="save" aria-label="收藏${title}" data-save="${id}" aria-pressed="${saved.has(id)}">${icon("bookmark", 21)}</button></article></li>`;
 }
 function flights(back = false) {
@@ -125,6 +126,8 @@ function favorites() {
     if (cards)
       html += `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`;
   });
+  if (saved.has("ramen"))
+    html += `<div class="dayheading"><a href="#ramen">${icon("bowl")}淺草・鴨to蔥拉麵 ${icon("right")}</a></div>`;
   return `<div class="columns"><section><div class="dayheading"><h2>我的收藏</h2></div>${html || '<div class="empty">' + icon("bookmark", 35) + '<h3>還沒有收藏的行程</h3><p>點行程右上角的書籤，就能在這台裝置上快速找到它。</p><a href="#day-1">回到每日行程 →</a></div>'}</section>${sidebar()}</div>`;
 }
 function render() {
@@ -136,7 +139,7 @@ function render() {
     oshiageLink || keiseiLink || ["arrival", "departure"].includes(hash);
   view = airportLink
     ? "rail"
-    : ["saved", "rail", "info"].includes(hash)
+    : ["saved", "rail", "info", "ramen"].includes(hash)
       ? hash
       : "day";
   if (view === "day")
@@ -157,6 +160,7 @@ function render() {
   main.innerHTML = {
     day: itinerary,
     rail: transport,
+    ramen: ramenPage,
     info: travelInfo,
     saved: favorites,
   }[view]();

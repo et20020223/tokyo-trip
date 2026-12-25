@@ -1,0 +1,530 @@
+@media (min-width: 711px) and (max-width: 830px) {
+  nav {
+    gap: 16px;
+  }
+  nav a {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+}
+.ramenCover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(110deg, #f5ead2 0%, #fff5da 53%, #eeddb8);
+  border: 1px solid #e6dac1;
+  border-radius: 20px;
+}
+.ramenCover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: repeating-radial-gradient(
+      circle at 50% 100%,
+      transparent 0 4px,
+      #84603424 4px 5px,
+      transparent 5px 8px
+    )
+    0 0/48px 24px;
+  mask-image: linear-gradient(110deg, transparent 30%, black);
+}
+.ramenCover img {
+  position: absolute;
+  right: 1%;
+  top: -6%;
+  height: 117%;
+  width: 55%;
+  object-fit: contain;
+  z-index: -1;
+  transform: rotate(-6deg);
+}
+.ramenIntro {
+  padding: 34px 5%;
+}
+.ramenIntro .eyebrow {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+.ramenIntro h2 {
+  font: 900 clamp(48px, 5vw, 70px) / 1.33 var(--serif);
+  letter-spacing: 1px;
+  margin: 6px 0 0;
+}
+.ramenIntro h2 span {
+  font:
+    italic 500 0.6em Georgia,
+    serif;
+  margin: 0 5px;
+  color: #a4341d;
+}
+.ramenIntro h2 small {
+  border: 1.5px solid #b34429;
+  color: #ae3522;
+  font: 700 16px/1.7 var(--serif);
+  vertical-align: middle;
+  padding: 4px 8px;
+  border-radius: 5px;
+  display: inline-block;
+  transform: rotate(-4deg);
+}
+.ramenIntro p {
+  color: #565343;
+  font-size: 15px;
+  letter-spacing: 1.3px;
+}
+.ramenFacts,
+.ramenFacts span,
+.noodlePanel h3,
+.servings,
+.ticketSum,
+.shopPhrase > div,
+.ramenNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ramenFacts {
+  margin-top: 17px;
+  gap: 21px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ramenPage .actions {
+  gap: 6px 14px;
+}
+.inkBtn,
+.saveShop {
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 9px 15px;
+  min-height: 40px;
+}
+.inkBtn {
+  background: var(--blue);
+  color: #fff;
+}
+.inkBtn:hover {
+  background: #2e5265;
+  color: white;
+}
+.saveShop {
+  border: 1px solid #b3ab96;
+  background: #fffefa99;
+}
+.saveShop[aria-pressed="true"] {
+  color: var(--red);
+  background: #fffefa;
+  border-color: var(--red);
+}
+.saveShop[aria-pressed="true"] svg {
+  fill: var(--red);
+}
+.ramenNav {
+  justify-content: center;
+  gap: clamp(20px, 6vw, 80px);
+  padding: 13px 0;
+}
+.ramenNav button {
+  font-size: 15px;
+  min-height: 42px;
+  font-weight: 650;
+}
+.ramenNav svg {
+  color: #b34229;
+}
+.noodleGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 26px;
+}
+.noodlePanel {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fffefa;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  scroll-margin-top: 16px;
+}
+.noodlePanel h3 {
+  font-size: 21px;
+  letter-spacing: 0.7px;
+}
+.noodlePanel h3 svg {
+  color: #b8412b;
+}
+.noodlePanel small,
+.ramenFine {
+  font-size: 13px;
+  color: var(--muted);
+}
+.flavors {
+  display: flex;
+  gap: 6px;
+  margin: 17px 0 4px;
+  background: #f1efe8;
+  border-radius: 11px;
+  padding: 5px;
+}
+.flavors button {
+  flex: 1;
+  font-weight: 650;
+  font-size: 15px;
+  padding: 7px 0;
+  border-radius: 7px;
+}
+.flavors button[aria-pressed="true"] {
+  background: #fffefa;
+  color: #b83e2c;
+  box-shadow: 0 1px 4px #493c2420;
+}
+.dishList,
+.ramenSlip ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.dish,
+.ramenSlip li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 0;
+  align-items: center;
+}
+.dish + .dish,
+.ramenSlip li + li,
+.shopPhrase + .shopPhrase {
+  border-top: 1px solid var(--line);
+}
+.dish strong {
+  font-size: 19px;
+}
+.dish b {
+  font-size: 15px;
+  margin-left: 12px;
+  color: #835128;
+}
+.dish p {
+  font-size: 14px;
+  color: #53646e;
+  margin-top: 4px;
+}
+.dishPrice {
+  text-align: right;
+  font: 700 17px/1.4 Arial;
+  flex: none;
+}
+.servings {
+  justify-content: flex-end;
+  margin-top: 5px;
+  font-size: 15px;
+}
+.servings button {
+  border-radius: 50%;
+  height: 35px;
+  width: 35px;
+  font: bold 19px Arial;
+  background: #eff2f2;
+  color: var(--blue);
+}
+.dish[data-selected="true"] .servings button:last-child {
+  background: var(--blue);
+  color: #fff;
+}
+.servings button:hover {
+  box-shadow: 0 0 0 2px #74909d;
+}
+.ticketSum {
+  background: #f2f5f3;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 15px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 5px 0 12px;
+  min-height: 66px;
+}
+.ticketSum small {
+  display: block;
+}
+.ramenSlip li {
+  font-size: 21px;
+  font-weight: 650;
+}
+.ramenSlip ul {
+  padding: 5px 0;
+  border-block: 2px dashed #dcc8a6;
+  margin: 22px 0;
+}
+.ramenSlip li b {
+  white-space: nowrap;
+}
+.ramenSlip p[lang] {
+  font-size: 19px;
+}
+.kiosk {
+  counter-reset: step;
+}
+.kiosk li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 40px;
+  margin-top: 20px;
+}
+.kiosk li:before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  font: bold 14px/28px Arial;
+  text-align: center;
+  background: var(--blue);
+  color: white;
+  border-radius: 50%;
+  width: 28px;
+}
+.kiosk p,
+.negi,
+.shopNotes,
+.newYear {
+  font-size: 15px;
+  line-height: 1.75;
+}
+.kiosk p,
+.shopNotes dd,
+.negi dd {
+  color: #415461;
+  margin: 5px 0 0;
+}
+.negi {
+  background: var(--paper);
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.negi div {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 4px;
+}
+.negi dd {
+  margin: 0;
+}
+.negi dt {
+  font-weight: 650;
+}
+.newYear {
+  margin-top: 16px;
+  background: #fbefe1;
+  padding: 13px 16px;
+  border-radius: 10px;
+  color: #793b24;
+  font-size: 14px;
+}
+.newYear b {
+  display: block;
+  font-size: 16px;
+}
+.newYear a,
+.shopNotes a,
+.shopPhrase button {
+  color: #205579;
+  font-weight: 600;
+}
+.shopNotes {
+  margin: 0;
+}
+.shopNotes dt {
+  font-weight: 700;
+  font-size: 16px;
+  margin-top: 16px;
+}
+.shopPhrase {
+  padding: 12px 0;
+}
+.shopPhrase:last-child {
+  padding-bottom: 0;
+}
+.shopPhrase > div {
+  justify-content: space-between;
+}
+.shopPhrase span {
+  font-weight: 600;
+  font-size: 16px;
+}
+.shopPhrase button {
+  font-size: 13px;
+  flex: none;
+  min-height: 38px;
+}
+.noodleRefs {
+  margin-top: 0;
+}
+.noodleRefs strong {
+  margin-right: 6px;
+}
+@media (max-width: 980px) {
+  .noodleGrid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .noodlePanel {
+    padding: 20px;
+  }
+  .dish b {
+    display: block;
+    margin-left: 0;
+  }
+  .ramenCover img {
+    right: -5%;
+  }
+}
+@media (max-width: 780px) {
+  .noodleGrid {
+    display: block;
+  }
+  .ramenIntro {
+    padding: 22px;
+  }
+  .ramenFacts {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .ramenCover img {
+    top: 0;
+    right: -5%;
+    width: 53%;
+    height: 90%;
+  }
+}
+@media (max-width: 600px) {
+  .ramenIntro {
+    padding: 20px 16px 17px;
+  }
+  .ramenCover {
+    border-radius: 14px;
+  }
+  .ramenCover img {
+    right: -13%;
+    top: 0;
+    width: 65%;
+    height: 64%;
+    object-position: center;
+  }
+  .ramenIntro h2 {
+    font-size: clamp(32px, 9.3vw, 43px);
+  }
+  .ramenIntro .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1px;
+    gap: 5px;
+  }
+  .ramenIntro .eyebrow:before {
+    width: 16px;
+  }
+  .ramenIntro h2 small {
+    font-size: 12px;
+    padding: 1px 4px;
+  }
+  .ramenIntro p {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .ramenFacts {
+    margin-top: 22px;
+    gap: 6px 14px;
+    font-size: 13px;
+  }
+  .ramenFacts span {
+    gap: 5px;
+  }
+  .ramenNav {
+    justify-content: space-between;
+    gap: 0;
+    padding: 7px 1px;
+  }
+  .ramenNav button {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .noodlePanel {
+    padding: 16px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+  }
+  .noodlePanel h3 {
+    font-size: 18px;
+  }
+  .dish {
+    padding: 13px 0;
+    gap: 7px;
+  }
+  .dish strong {
+    font-size: 16px;
+  }
+  .dish b {
+    font-size: 14px;
+  }
+  .dish p,
+  .ramenFine {
+    font-size: 13px;
+  }
+  .dishPrice {
+    font-size: 15px;
+  }
+  .servings {
+    gap: 6px;
+  }
+  .servings button {
+    width: 34px;
+    height: 34px;
+  }
+  .ticketSum {
+    padding: 10px;
+    font-size: 14px;
+    gap: 2px;
+  }
+  .ticketSum .inkBtn {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .kiosk li {
+    padding-left: 35px;
+  }
+  .negi {
+    padding: 10px;
+  }
+  .ramenSlip li {
+    font-size: 18px;
+  }
+}
+@media (max-width: 375px) {
+  .ramenIntro {
+    padding-inline: 12px;
+  }
+  .ramenCover img {
+    top: -4%;
+    right: -15%;
+  }
+  .ramenFacts {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .ramenNav button {
+    font-size: 12px;
+  }
+  .noodlePanel {
+    padding: 13px;
+  }
+  .ticketSum .inkBtn {
+    font-size: 12px;
+  }
+}
