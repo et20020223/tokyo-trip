@@ -1,6 +1,11 @@
 // The Asakusa branch's published food menu. null means no verified price.
 const noodleItems = [
-  ["鴨らーめん", "鴨肉拉麵", 1080, "初訪推薦。湯底用鴨、蔥和水熬煮，先喝一口原湯再拌蔥。"],
+  [
+    "鴨らーめん",
+    "鴨肉拉麵",
+    1080,
+    "初訪推薦。湯底用鴨、蔥和水熬煮，先喝一口原湯再拌蔥。",
+  ],
   [
     "上鴨らーめん",
     "上選鴨肉拉麵",
@@ -19,18 +24,18 @@ const noodleItems = [
     "上鴨汁つけそば",
     "上選鴨汁沾麵",
     1500,
-    "「上」是配料升級，想加麵量要另看「大盛」。",
+    "附滷蛋、油封鴨肉和筍乾。圖為淺草店菜單實拍。",
   ],
   [
     "特上鴨汁つけそば",
     "特上鴨汁沾麵",
     1600,
-    "沾麵的豪華版。配料以當日機台照片為準。",
+    "比「上」多鴨肉餛飩，照片中有四盒配料。",
   ],
   ["親子丼", "滑蛋親子丼", 420, "也叫「飲める親子丼」，蛋液偏流動。"],
-  ["鴨肉ワンタン", "鴨肉餛飩", null, "薄皮包鴨肉餡。"],
+  ["鴨肉ワンタン", "鴨肉餛飩", 320, "薄皮包鴨肉餡。"],
   ["鴨コンフィ", "油封鴨肉", 280, "單加鴨肉，不含麵。"],
-  ["メンマ", "筍乾", null, "調味竹筍。"],
+  ["メンマ", "筍乾", null, "照片右側的調味竹筍，單點供應請先詢問。"],
   ["煮卵", "滷蛋", 150, "也可能標示「味玉」。"],
 ];
 const noodleSections = [
@@ -74,7 +79,7 @@ function menuRows() {
     .map(([jp, zh, price, note], j) => {
       const i = j + start,
         n = bowlCounts[i];
-      return `<li class="dish" data-selected="${n > 0}"><div><strong lang="ja">${jp}</strong><b>${zh}</b><p>${note}</p></div>
+      return `<li class="dish" data-selected="${n > 0}">${photoButton(i)}<div class="dishName"><strong lang="ja">${jp}</strong><b>${zh}</b><p>${note}</p></div>
  <div class="dishPrice">${price === null ? "<small>現場價</small>" : yen(price)}
  <div class="servings">${n ? `<button aria-label="減少一份${zh}" data-count="${i}" data-step="-1">−</button><span>${n}</span>` : ""}<button aria-label="加一份${zh}" data-count="${i}" data-step="1" ${n >= 99 ? "disabled" : ""}>＋</button></div></div></li>`;
     })
@@ -115,7 +120,7 @@ function ramenPage() {
  <p lang="ja">らーめん 鴨to葱 浅草店</p>
  <div class="ramenFacts"><span>${icon("clock", 17)}24 小時營業</span><span>${icon("walk", 18)}雷門步行約 30 秒</span></div>
  <div class="actions">${ext(maps(noodleShop), icon("pin", 17) + "店家地圖", "inkBtn")}<button data-save="ramen" aria-pressed="${saved.has("ramen")}" class="saveShop">${icon("bookmark", 17)}收藏店家</button></div>
- </div><img src="ramen.svg" alt="鴨肉拉麵、烤白蔥及青蔥的插畫" />
+ </div><div class="shopShots">${photoButton("front")}${photoButton("machine")}</div>
  </section>
  <div class="ramenNav">${[
    ["menu", "中日菜單"],
@@ -131,18 +136,19 @@ function ramenPage() {
  <div class="noodleGrid">
  <div>
  <section class="noodlePanel" id="menu">
- <div class="row"><h3>${icon("bowl", 23)}中日對照菜單</h3><small>日圓參考價</small></div>
+ <div class="row"><h3>${icon("bowl", 23)}中日對照菜單</h3><small>點照片放大</small></div>
  <div class="flavors" role="group" aria-label="餐點分類">${noodleSections.map(([label], i) => `<button data-flavor="${i}" aria-pressed="${noodleTab === i}">${label}</button>`).join("")}</div>
  <ul class="dishList">${menuRows()}</ul>
  <div class="ticketSum" aria-live="polite">${ticketTotal()}</div>
- <p class="ramenFine">品名依淺草店公開菜單，金額參考到店紀錄。售價、配料與供應以當天餐券機為準。</p>
+ <p class="ramenFine">照片來自淺草店食記，點圖可查看出處與機台位置。價格為日圓。售價、配料與供應以當天餐券機為準。</p>
  </section>
  <section class="noodlePanel" id="how">
  <h3>${icon("list", 21)}餐券機怎麼用</h3>
+ <div class="kioskShots">${["language", "soup", "dip", "leeks"].map(photoButton).join("")}</div>
  <ol class="kiosk">
- <li><strong>先看排隊方向，再買餐券</strong><p>在店門口找「券売機」。有人排隊時先找「最後尾」隊尾，依店員指示上前操作。若看到「中文」可切換語言。</p></li>
+ <li><strong>先看排隊方向，再買餐券</strong><p>在店門口找「券売機」。有人排隊時先找「最後尾」隊尾，依店員指示上前操作。在首頁下方按「中文」切換語言。</p></li>
  <li><strong>選主餐和加料</strong><p>湯麵找「らーめん」，沾麵找「つけそば」。想加蛋找「煮卵」。標示「売切」代表已售完。</p></li>
- <li><strong>選蔥・今月の葱</strong><p>點鴨拉麵時，若出現 1、2、3 號蔥，對照當月看板選兩種。每月會換，別只記號碼。</p>
+ <li><strong>選蔥・今月の葱</strong><p>點鴨拉麵時，若出現 1、2、3 號蔥，對照當月看板選兩種，再按「決定」。每月會換，別只記號碼。</p>
  <dl class="negi"><div><dt lang="ja">丸太白葱</dt><dd>粗切白蔥，烤過帶甜味</dd></div><div><dt lang="ja">白髪ねぎ</dt><dd>細絲白蔥，口感清脆</dd></div><div><dt lang="ja">九条葱</dt><dd>九條蔥，青蔥香氣明顯</dd></div></dl></li>
  <li><strong>付款、取票，再交給店員</strong><p>確認品項、數量與合計金額後付款，取走「食券」及「お釣り」找零。把餐券交給店員，依指示入座。</p></li>
  </ol></section>
@@ -182,6 +188,18 @@ document.addEventListener("click", (e) => {
   const button = e.target.closest("button");
   if (!button) return;
   const d = button.dataset;
+  if (d.photo !== undefined) openRamenPhoto(d.photo, d.kiosk === "1");
+  if ("zoom" in d) {
+    const zoom = button.getAttribute("aria-pressed") !== "true";
+    const box = button.getBoundingClientRect();
+    const scroll = button.parentElement;
+    const x = e.detail ? e.clientX - box.left : box.width / 2;
+    const y = e.detail ? e.clientY - box.top : box.height / 2;
+    button.setAttribute("aria-pressed", zoom);
+    button.setAttribute("aria-label", zoom ? "縮小照片" : "放大照片");
+    scroll.scrollLeft = zoom ? 2 * x - scroll.clientWidth / 2 : 0;
+    scroll.scrollTop = zoom ? 2 * y - scroll.clientHeight / 2 : 0;
+  }
   if (d.section)
     document.getElementById(d.section).scrollIntoView({ block: "start" });
   if ("ticket" in d) showTicket();
