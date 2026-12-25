@@ -1,5 +1,13 @@
 // Each stop has a name, an action, a hint and, when needed, a leg to the next stop.
-const hotel = "アパホテル 浅草橋駅北",
+const lodging = {
+  name: "APA 淺草橋站前",
+  japanese: "アパホテル〈浅草橋駅前〉",
+  address: "東京都台東區淺草橋 1-27-9",
+  subway: "都營淺草橋站 A3 出口",
+  jr: "JR 淺草橋站東口",
+  walk: "步行約 2 分鐘",
+};
+const hotel = lodging.japanese + " 東京都台東区浅草橋1-27-9",
   airport = "成田空港 第1ターミナル",
   t2 = "成田空港 第2ターミナル";
 const snoopy = "スヌーピータウンショップ 横浜みなとみらい店",
@@ -42,7 +50,7 @@ const sources = {
   jr: ["JR 路線圖", "https://www.jreast.co.jp/TC/info/map_a4ol.pdf"],
   apa: [
     "飯店官網",
-    "https://www.apahotel.com/hotel/syutoken/tokyo/asakusabashi-ekikita/",
+    "https://www.apahotel.com/hotel/syutoken/tokyo/asakusabashi-ekimae/",
   ],
   jx: ["星宇線上報到", "https://www.starlux-airlines.com/zh-TW/check-in"],
   beef: ["餐廳資訊", "https://map.reins.co.jp/gyukaku/detail/364164029"],
@@ -99,16 +107,16 @@ const stop = (name, action, note, line, dir, info) => ({
   info,
 });
 const home = stop(
-  "APA 淺草橋站北",
+  lodging.name,
   "抵達",
-  "台東區淺草橋 3-1-10，向櫃檯確認行李寄放。",
+  lodging.address + "。向櫃檯確認行李寄放。",
 );
 const ready = stop(
-  "APA 淺草橋站北",
+  lodging.name,
   "出發",
   "從飯店往淺草橋站方向走。",
   "W",
-  "前往 JR 淺草橋站東口，約 4 分鐘",
+  lodging.walk + "到" + lodging.jr,
 );
 const shinjuku = stop(
   "淺草橋 JB20",
@@ -138,13 +146,17 @@ const check = [
   "確認車票與座位",
   "核對發車時間、車廂（号車）、排數和座位（座席）。使用紙票時，取回閘門退出的車票並保留到出站。",
 ];
-const jrWalk = stop(
-  "JR 馬喰町 JO21",
-  "下車",
-  "出站後沿江戶通往淺草橋方向走，過神田川。",
-  "W",
-  "沿江戶通往北走到飯店",
-);
+const bakuroStation = "JR 馬喰町駅";
+const jrWalk = {
+  ...stop(
+    "JR 馬喰町 JO21",
+    "下車",
+    "出站後沿江戶通往淺草橋方向走，過神田川。",
+    "W",
+    "往 JR 淺草橋站東口方向，步行至站前店",
+  ),
+  walkRoute: [bakuroStation, hotel],
+};
 const endAir = stop(
   "成田 T2・3 樓",
   "抵達",
@@ -231,13 +243,16 @@ function rapid(back, from, to, dest, id) {
     links: back ? ["jr", "jx"] : ["jr", "apa"],
   };
 }
-const hotelStart = stop(
-  "APA 淺草橋站北",
-  "出發",
-  "先退房，取回全部行李。",
-  "W",
-  "沿江戶通向南過橋，到 JR 馬喰町站",
-);
+const hotelStart = {
+  ...stop(
+    lodging.name,
+    "出發",
+    "先退房，取回全部行李。",
+    "W",
+    "沿江戶通向南過橋，到 JR 馬喰町站",
+  ),
+  walkRoute: [hotel, bakuroStation],
+};
 const bakuroStop = (to) => ({
   ...jrWalk,
   note: "約 " + to + " 下車。" + jrWalk.note,
@@ -423,11 +438,11 @@ function keisei(back, from, to, train, tx, refTime, count) {
     stops: back
       ? [
           stop(
-            "APA 淺草橋站北",
+            lodging.name,
             "出發",
             "退房，確認護照、行李與機票。",
             "W",
-            "前往都營淺草橋站 A4 入口",
+            lodging.walk + "到都營淺草橋站 A3 入口",
           ),
           stop(
             "淺草橋 A16",
@@ -456,7 +471,7 @@ function keisei(back, from, to, train, tx, refTime, count) {
             "下車",
             to + " 抵達。先經過淺草和藏前，看到「浅草橋」才下車。",
             "W",
-            "由 A4 出口步行約 3 分鐘",
+            "由 A3 出口" + lodging.walk,
           ),
           home,
         ],
@@ -490,7 +505,11 @@ function keisei(back, from, to, train, tx, refTime, count) {
                 : "走京成本線的驗票通道。") +
               "不要搭往上野的 Skyliner。",
           ],
-          [5, "在淺草橋下車", "下車後從 A4 出口沿江戶通往北走。"],
+          [
+            5,
+            "在淺草橋下車",
+            "循「JR 浅草橋駅方面」前往 A3 出口，步行約 2 分鐘到站前店。",
+          ],
         ],
     say: back
       ? [
@@ -546,7 +565,7 @@ function viaOshiage(from, arrive, leave, to, first, second) {
         "下車",
         to + " 抵達。過了「蔵前」下一站才是「浅草橋」。",
         "W",
-        "由 A4 出口步行約 3 分鐘",
+        "由 A3 出口" + lodging.walk,
       ),
       home,
     ],
@@ -565,7 +584,7 @@ function viaOshiage(from, arrive, leave, to, first, second) {
       [
         6,
         "在淺草橋下車",
-        "從押上搭 4 站。看到「浅草」先別下車，到「浅草橋」才下車出閘。",
+        "從押上搭 4 站，在「浅草橋」下車，循「JR 浅草橋駅方面」走 A3 出口到飯店。",
       ],
     ],
     say: [
@@ -805,8 +824,8 @@ const airportTrains = {
   ],
 };
 const routes = {
-  arrival: ["成田 T1 → 淺草橋飯店", airport, hotel, airportTrains.arrival],
-  departure: ["淺草橋飯店 → 成田 T2", hotel, t2, airportTrains.departure],
+  arrival: ["成田 T1 → " + lodging.name, airport, hotel, airportTrains.arrival],
+  departure: [lodging.name + " → 成田 T2", hotel, t2, airportTrains.departure],
   akiba: [
     "淺草橋 → 秋葉原",
     hotel,
@@ -956,13 +975,7 @@ const routes = {
     [
       {
         stops: [
-          stop(
-            "APA 淺草橋站北",
-            "出發",
-            "預留步行及進站時間。",
-            "W",
-            "沿江戶通往南過橋，到 JR 馬喰町站",
-          ),
+          { ...hotelStart, note: "預留步行及進站時間。" },
           stop(
             "馬喰町 JO21",
             "上車",
@@ -1231,8 +1244,8 @@ const days = [
       ],
       [
         "上午",
-        "APA 淺草橋站北",
-        "先到飯店寄放行李，輕裝前往秋葉原。",
+        lodging.name,
+        "先到站前店寄放行李，再從 JR 淺草橋站東口搭車去秋葉原。",
         17,
         hotel,
         "arrival",

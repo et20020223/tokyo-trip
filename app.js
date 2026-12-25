@@ -54,8 +54,9 @@ function flights(back = false) {
 }
 function stay() {
   return `<section class="side stay"><h3>${icon("bed", 22)}住宿資訊</h3>
- <div class="stayinfo">${pic(17)}<div><strong>APA 淺草橋站北</strong><p>12/31 入住　·　1/5 退房</p></div></div>
- <p>東京都台東區淺草橋 3-1-10</p><p>都營淺草橋 A4 步行 3 分鐘<br>JR 淺草橋東口步行 4 分鐘</p>
+ <div class="stayinfo">${pic(17)}<div><strong>${lodging.name}</strong><p>12/31 入住　·　1/5 退房</p></div></div>
+ <p lang="ja">${lodging.japanese}</p><p>${lodging.address}</p>
+ <p>${lodging.subway}・${lodging.walk}<br>${lodging.jr}・${lodging.walk}</p>
  <div class="actions">${mapLink(hotel, "飯店地圖")}${official("apa")}</div></section>`;
 }
 function routeList(keys) {
@@ -199,11 +200,22 @@ function ride(line, dir, info) {
         ")";
   return `<div class="leg ${line === "W" ? "dashed" : ""}" style="--stripe:${stripe}">${icon(line === "W" ? "walk" : "train", 21)}<span>${codes.map((k) => rail[k][0]).join(" → ")}<b>${dir}</b></span>${line === "W" ? "" : rideFacts(info)}</div>`;
 }
+function directions(from, to, mode) {
+  return (
+    "https://www.google.com/maps/dir/?" +
+    new URLSearchParams({
+      api: 1,
+      origin: from,
+      destination: to,
+      travelmode: mode,
+    })
+  );
+}
 function diagram(stops) {
   return stops
     .map(
-      ({ name, action, note, line, dir, info }, i) =>
-        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir, info) : ""}</div>`,
+      ({ name, action, note, line, dir, info, walkRoute }, i) =>
+        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir, info) : ""}${walkRoute ? `<p>${ext(directions(...walkRoute, "walking"), icon("map", 16) + "步行導航", "go")}</p>` : ""}</div>`,
     )
     .join("");
 }
@@ -280,12 +292,7 @@ function openGuide(key, idx = 0, keepPosition = false) {
     variant = variants[idx],
     r = variant.trips ? variant.trips[variant.selected] : variant;
   const isAirport = key === "arrival" || key === "departure";
-  const link =
-    "https://www.google.com/maps/dir/?api=1&origin=" +
-    encodeURIComponent(from) +
-    "&destination=" +
-    encodeURIComponent(to) +
-    "&travelmode=transit";
+  const link = directions(from, to, "transit");
   guide.innerHTML = `<div class="modalTop"><div><small>搭車攻略</small><h2 id="routeTitle">${title}</h2></div><button data-close aria-label="關閉攻略">${icon("x", 24)}</button></div>
  <div class="inside">
  ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
