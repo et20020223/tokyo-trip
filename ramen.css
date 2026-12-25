@@ -589,11 +589,11 @@
 .dish .foodFrame {
   aspect-ratio: 1.24;
 }
-.dish [data-photo="5"] img {
+.ramenPage[data-shop="asakusa"] .dish [data-photo="5"] img {
   transform: scale(2.52);
   transform-origin: 0 100%;
 }
-.dish [data-photo="10"] img {
+.ramenPage[data-shop="asakusa"] .dish [data-photo="10"] img {
   transform: scale(2.6);
   transform-origin: 100% 51%;
 }
@@ -726,10 +726,208 @@
   .dish .servings {
     gap: 4px;
   }
-  .dish [data-photo="5"] img {
+  .ramenPage[data-shop="asakusa"] .dish [data-photo="5"] img {
     object-position: left;
   }
-  .dish [data-photo="10"] img {
+  .ramenPage[data-shop="asakusa"] .dish [data-photo="10"] img {
     object-position: right;
+  }
+}
+.shopPicker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 0 20px;
+}
+.shopPicker a {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffefa;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  padding: 10px 7px;
+  justify-content: flex-start;
+  gap: 9px;
+  text-align: left;
+}
+.shopPicker img {
+  width: clamp(34px, 3.8vw, 50px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  flex: none;
+}
+.shopPicker small {
+  font-size: 12px;
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+}
+.shopPicker a[aria-current],
+.shopPicker a:hover {
+  color: #a73922;
+  border-color: #c65439;
+  background: #fff3e6;
+}
+.shopPicker a[aria-current] {
+  box-shadow: inset 0 0 0 1px #c65439;
+}
+.shopPicker a[aria-current] small {
+  color: #85492f;
+}
+.ramenIntro h2 small {
+  white-space: nowrap;
+}
+.ramenPage[data-shop="iruca"] h2,
+.ramenPage[data-shop="konjiki"] h2 {
+  font-size: clamp(34px, 4vw, 54px);
+}
+.ramenPage:not([data-shop="asakusa"]) .ramenFacts {
+  gap: 5px 16px;
+}
+.picBadge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 5px;
+  border-radius: 0 0 6px 0;
+  background: #18364fe3;
+  color: white;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.shopLinks a,
+.ramenPage .footnav button {
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--blue);
+}
+.ramenPage .footnav button {
+  min-height: 42px;
+}
+.dishName {
+  min-width: 0;
+}
+.dishName strong {
+  overflow-wrap: anywhere;
+}
+.dishName b {
+  white-space: normal;
+}
+.kioskShots:has(:nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ramenPage:not([data-shop="asakusa"]) .ramenCover {
+  background: linear-gradient(110deg, #f7ecd8, #fff7e6 52%, #f2ddc9);
+}
+.ramenPage:is([data-shop="afuri"], [data-shop="shibasaki"]) .ramenCover {
+  background: linear-gradient(110deg, #e7efe6, #f5f6e5 52%, #dde5d1);
+  border-color: #d1dbca;
+}
+.ramenPage:is([data-shop="iruca"], [data-shop="konjiki"]) .ramenCover {
+  background: linear-gradient(110deg, #e8eff1, #f5f4ed 52%, #dae2e5);
+  border-color: #d5e0e1;
+}
+.ramenPage[data-shop="afuri"] .dish .foodFrame:has(img[src*="afuri.com"]) {
+  background: white;
+}
+.ramenPage[data-shop="afuri"] .dish img[src*="afuri.com"] {
+  object-fit: contain;
+}
+@media (max-width: 1030px) {
+  .shopPicker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .shopPicker a {
+    justify-content: flex-start;
+    padding: 7px 12px;
+  }
+  .ramenPage[data-shop="iruca"] h2,
+  .ramenPage[data-shop="konjiki"] h2 {
+    font-size: 32px;
+  }
+  .ramenIntro {
+    padding-left: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .shopPicker {
+    margin-bottom: 12px;
+    gap: 5px;
+  }
+  .shopPicker a {
+    padding: 7px 4px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.45;
+    border-radius: 8px;
+    justify-content: center;
+  }
+  .shopPicker small {
+    font-size: 10px;
+  }
+  .shopPicker img {
+    width: 26px;
+  }
+  .ramenIntro {
+    padding: 17px 14px 14px;
+  }
+  .ramenPage[data-shop="iruca"] h2,
+  .ramenPage[data-shop="konjiki"] h2 {
+    font-size: clamp(25px, 7vw, 34px);
+  }
+  .ramenPage:not([data-shop="asakusa"]) .ramenFacts {
+    font-size: 12px;
+    gap: 4px 10px;
+  }
+  .flavors button {
+    font-size: 14px;
+  }
+  .dish p {
+    line-height: 1.6;
+  }
+  .dish b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 374px) {
+  .shopPicker a {
+    font-size: 11.5px;
+  }
+  .shopPicker img {
+    display: none;
+  }
+  .shopPicker span {
+    text-align: center;
+  }
+  .ramenPage .flavors button {
+    font-size: 13px;
+  }
+  .ramenPage .actions {
+    gap: 6px;
+  }
+  .ramenPage .inkBtn,
+  .ramenPage .saveShop {
+    padding: 7px 10px;
+  }
+}
+.shopReminder {
+  color: #9f331c;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 4px 0 0;
+  min-height: 30px;
+}
+.shopReminder + .actions {
+  margin-top: 9px;
+}
+@media (max-width: 600px) {
+  .shopReminder {
+    font-size: 12px;
+  }
+  .shopReminder + .actions {
+    margin-top: 3px;
   }
 }

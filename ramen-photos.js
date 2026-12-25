@@ -1,5 +1,5 @@
 // Public Asakusa photo embeds. Keep the photographer and original article with each image.
-const ramenCredits = {
+const duckCredits = {
   men: ["麺好い", "https://ikemen3.blog.jp/archives/1082987501.html"],
   jolio: ["ジョリオ", "https://note.com/jolios_life/n/nd689041e4672"],
   tsuke: [
@@ -9,7 +9,7 @@ const ramenCredits = {
   fei: ["加小菲愛碎碎唸", "https://feitravel.tw/asakusa-kamo-to-negi-ramen/"],
   frog: ["東蛙池塘", "https://dongwa.tw/kamotonegi-asakusa/"],
 };
-const ramenPhotos = {
+const duckPhotos = {
   front: [
     "https://stat.ameba.jp/user_images/20260129/11/17389422/dd/49/j/o0899108015745632350.jpg?caw=800",
     "tsuke",
@@ -78,7 +78,7 @@ const ramenPhotos = {
   ],
 };
 
-const shopViews = {
+const duckViews = {
   front: ["淺草店門口", "找深藍底的「鴨 to 葱」招牌，白色餐券機就在入口左側。"],
   machine: ["點餐機", "先看螢幕選餐，付款後記得取餐券和找零。"],
   language: [
@@ -97,7 +97,7 @@ const shopViews = {
   leeks: ["選兩種蔥", "對照當月看板選蔥，每排選一個號碼，再按「決定」。"],
 };
 // Indices follow noodleItems. Rectangles use percentages of the full source photo.
-const dishShots = [
+const duckShots = [
   ["classic", "soup", [37, 43, 28, 21], "中排右側"],
   ["deluxe", "soup", [6, 41, 30, 20], "中排左側", "右邊的親子丼需另點。"],
   ["special", "soup", [8, 22, 30, 20], "上排左側"],
@@ -127,36 +127,66 @@ const dishShots = [
 ];
 function photoButton(id) {
   const key = dishShots[id]?.[0] ?? id;
-  const label = shopViews[key]?.[0] ?? noodleItems[id][1];
+  const label = shopViews[id]?.[0] ?? noodleItems[id][1];
+  const [, , , , , crop, type] = dishShots[id] ?? [];
+  const badge =
+    type === "機台實拍"
+      ? "機台"
+      : type === "菜單實拍" || key === "board"
+        ? "菜單"
+        : "";
+  let style = "";
+  if (crop && currentShop !== duck) {
+    const [x, y, w, h] = crop;
+    style = `style="width:${10000 / w}%;height:${10000 / h}%;left:${(-100 * x) / w}%;top:${(-100 * y) / h}%;object-fit:fill"`;
+  }
   return `<button type="button" class="foodShot" data-photo="${id}" aria-label="放大查看${label}" aria-haspopup="dialog">
-    <span class="foodFrame"><img src="${ramenPhotos[key][0]}" alt="${label}" loading="lazy" referrerpolicy="no-referrer">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 7v6M7 10h6M14.5 14.5l5 5"/></svg></span>
-    ${shopViews[key] ? `<span>${label}</span>` : ""}</button>`;
+    <span class="foodFrame"><img ${style} src="${ramenPhotos[key][0]}" alt="${label}" loading="lazy" referrerpolicy="no-referrer">
+    ${badge ? `<span class="picBadge">${badge}</span>` : ""}<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 7v6M7 10h6M14.5 14.5l5 5"/></svg></span>
+    ${shopViews[id] ? `<span>${label}</span>` : ""}</button>`;
 }
 function openRamenPhoto(id, kiosk = false) {
   const item = noodleItems[id];
-  const [foodKey, screen, buttonRect, position, caption, foodRect] = dishShots[
-    id
-  ] ?? [id];
+  const [foodKey, screen, buttonRect, position, caption, foodRect, type] =
+    dishShots[id] ?? [id];
   const [title, hint, rect] = shopViews[id] ?? [];
   const key = kiosk ? screen : foodKey;
   const [src, credit] = ramenPhotos[key];
   const [author, link] = ramenCredits[credit];
-  const [x, y, w, h] = (kiosk ? buttonRect : (rect ?? foodRect)) ?? [];
+  const [x, y, w, h] =
+    (kiosk || screen === foodKey ? buttonRect : (rect ?? foodRect)) ?? [];
   const label =
-    foodKey === "board" ? "菜單實拍" : id >= 8 ? "配料特寫" : "餐點實拍";
-  const text = kiosk
-    ? `在「${screen === "soup" ? "らーめん" : "つけそば"}」頁${position}，點選「押」。請以現場機台為準。`
-    : (hint ?? caption ?? item[3]);
-  guide.innerHTML = `<div class="modalTop"><div><small>${item ? item[1] + (item[2] ? " ・ " + yen(item[2]) : "") : "鴨 to 葱・淺草店"}</small>
+    type ??
+    (foodKey === "board" ? "菜單實拍" : id >= 8 ? "配料特寫" : "餐點實拍");
+  const fallback = type === "機台實拍" || type === "菜單實拍";
+  const tabLabel =
+    screen === "old"
+      ? "舊機品名"
+      : screen === "machine" &&
+          currentShop.key === "afuri" &&
+          position?.endsWith("分類")
+        ? "機台分類"
+        : "機台位置";
+  const note =
+    kiosk && currentShop !== duck
+      ? screen === "old"
+        ? "這是舊機台，僅供核對日文品名。現場觸控機請選「简体中文」，售價看官網或現場。"
+        : `找「${position}」的框選位置，依現場品名及價格確認。`
+      : null;
+  const text =
+    note ??
+    (kiosk
+      ? `在「${screen === "soup" ? "らーめん" : "つけそば"}」頁${position}，點選「押」。請以現場機台為準。`
+      : (hint ?? caption ?? item[3]));
+  guide.innerHTML = `<div class="modalTop"><div><small>${item ? item[1] + (item[2] ? " ・ " + yen(item[2]) : "") : currentShop.name + "・" + currentShop.station}</small>
   <h2 id="routeTitle" ${item ? 'lang="ja"' : ""}>${title ?? item[0]}</h2></div><button data-close aria-label="關閉照片">${icon("x", 24)}</button></div>
   <div class="inside photoViewer">
-  ${screen ? `<div class="flavors" role="group" aria-label="對照照片">${[label, "機台位置"].map((s, i) => `<button data-photo="${id}" data-kiosk="${i}" aria-pressed="${kiosk === !!i}">${s}</button>`).join("")}</div>` : ""}
+  ${screen && foodKey !== screen ? `<div class="flavors" role="group" aria-label="對照照片">${[label, tabLabel].map((s, i) => `<button data-photo="${id}" data-kiosk="${i}" aria-pressed="${kiosk === !!i}">${s}</button>`).join("")}</div>` : ""}
   <div class="photoScroll"><button class="photoStage" aria-label="放大照片" aria-pressed="false" data-zoom>
-    <img src="${src}" alt="${title ?? item[1]}・${kiosk ? "機台位置" : title ? "淺草店實拍" : label}" referrerpolicy="no-referrer">
+    <img src="${src}" alt="${title ?? item[1]}・${kiosk ? "機台位置" : title ? currentShop.station + "實拍" : label}" referrerpolicy="no-referrer">
     ${w ? `<span class="photoMark" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></span>` : ""}
   </button></div>
-  <p>${text}</p><div class="photoCredit"><span>點照片縮放</span>${ext(link, "攝影・" + author)}</div></div>`;
+  <p>${!kiosk && fallback ? `<b>${label}・</b>` : ""}${text}${!kiosk && foodKey === screen ? ` 這是「${position}」的機台照片，框線標出品項，請以當天機台為準。` : ""}</p><div class="photoCredit"><span>${!screen && item ? label + "・" : ""}點照片縮放</span>${ext(link, "圖源・" + author)}</div></div>`;
   if (!dialog.open) dialog.showModal();
   else
     guide
@@ -168,7 +198,9 @@ document.addEventListener(
   "error",
   (e) => {
     const frame = e.target.closest?.(".foodFrame, .photoStage");
-    if (!frame || e.target.tagName !== "IMG") return;
+    if (e.target.tagName !== "IMG") return;
+    if (e.target.closest(".shopPicker")) e.target.hidden = true;
+    if (!frame || !frame.isConnected) return;
     if (frame.classList.contains("photoStage")) {
       frame.parentElement.textContent =
         "照片暫時無法載入，請點下方攝影來源查看原文。";

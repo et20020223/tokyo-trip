@@ -1,6 +1,6 @@
 # 東京冬旅
 
-[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [淺草拉麵](https://et20020223.github.io/tokyo-trip/#ramen) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
+[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [拉麵攻略](https://et20020223.github.io/tokyo-trip/#ramen) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
 
 2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與時刻為規劃資料，不會即時更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
 
@@ -20,7 +20,8 @@
 網站為靜態 HTML、CSS、JavaScript，從 main 根目錄部署至 GitHub Pages。可用 `python3 -m http.server 8000 --bind 127.0.0.1` 啟動本機預覽。
 
 - `trip.js` 管理景點、車站、線色、圖解和出處。步行用虛線，鐵路按路線標誌配色，N’EX 採特急品牌紅。
-- `ramen.js`、`ramen.css`、`ramen-photos.js` 提供淺草鴨 to 葱的中日菜單、交通、餐券機步驟和日文小抄。照片連回原作者，機台標記按原圖百分比定位。上選鴨汁沾麵使用淺草店菜單實拍。更換照片時請同步核對分店、餐名、來源及框選區域。數量暫存在目前分頁，沒有送單功能。更新時請核對[店家公告](https://www.kamotonegi.com/news/)和[菜單](https://tabelog.com/tokyo/A1311/A131102/13313487/dtlmenu/)，未核實的價格保留 null。
+- `ramen.js`、`ramen.css`、`ramen-photos.js`、`ramen-shops.js` 提供六店的中日菜單、交通、餐券機步驟和日文小抄。照片連回原作者，機台標記按原圖百分比定位。上選鴨汁沾麵使用淺草店菜單實拍。更換照片時請同步核對分店、餐名、來源及框選區域。菜單中的機台或菜單翻拍另標示，部分照片為過往版本。外部圖片載入失敗可開啟圖源。各店數量分別暫存在目前分頁，沒有送單功能。更新時請核對[店家公告](https://www.kamotonegi.com/news/)和[菜單](https://tabelog.com/tokyo/A1311/A131102/13313487/dtlmenu/)，未核實的價格保留 null。
+- [鴨 to 蔥](https://et20020223.github.io/tokyo-trip/#ramen)、[入鹿 TOKYO](https://et20020223.github.io/tokyo-trip/#ramen-iruca)、[AFURI](https://et20020223.github.io/tokyo-trip/#ramen-afuri)、[鳳仙花](https://et20020223.github.io/tokyo-trip/#ramen-hosenka)、[金色不如歸](https://et20020223.github.io/tokyo-trip/#ramen-konjiki)、[柴崎亭](https://et20020223.github.io/tokyo-trip/#ramen-shibasaki) 都有獨立網址及收藏。
 - `app.js` 管理導航、時間軸、搭車攻略與收藏。收藏只存在目前瀏覽器的 localStorage。
 - `art.js`、`fuji.svg` 和 `style.css` 提供圖示及版面。封面、行程與交通圖皆為 AI 示意，不能用於核對現場標誌、票價或車次。
 - 標題使用 [Yuji Boku](https://github.com/Kinutafontfactory/Yuji) 字型子集，授權見 [OFL.txt](OFL.txt)。

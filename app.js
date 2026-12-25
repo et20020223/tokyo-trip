@@ -126,8 +126,11 @@ function favorites() {
     if (cards)
       html += `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`;
   });
-  if (saved.has("ramen"))
-    html += `<div class="dayheading"><a href="#ramen">${icon("bowl")}淺草・鴨to蔥拉麵 ${icon("right")}</a></div>`;
+  for (const shop of shopList) {
+    const key = shopLink(shop);
+    if (saved.has(key))
+      html += `<div class="dayheading"><a href="#${key}">${icon("bowl")}${shop.area}・${shop.name} ${icon("right")}</a></div>`;
+  }
   return `<div class="columns"><section><div class="dayheading"><h2>我的收藏</h2></div>${html || '<div class="empty">' + icon("bookmark", 35) + '<h3>還沒有收藏的行程</h3><p>點行程右上角的書籤，就能在這台裝置上快速找到它。</p><a href="#day-1">回到每日行程 →</a></div>'}</section>${sidebar()}</div>`;
 }
 function render() {
@@ -137,11 +140,14 @@ function render() {
   const oshiageLink = hash === "arrival-oshiage";
   const airportLink =
     oshiageLink || keiseiLink || ["arrival", "departure"].includes(hash);
-  view = airportLink
-    ? "rail"
-    : ["saved", "rail", "info", "ramen"].includes(hash)
-      ? hash
-      : "day";
+  const ramen = shopList.find((shop) => shopLink(shop) === hash);
+  view = ramen
+    ? "ramen"
+    : airportLink
+      ? "rail"
+      : ["saved", "rail", "info"].includes(hash)
+        ? hash
+        : "day";
   if (view === "day")
     current = /^day-[1-6]$/.test(hash) ? +hash.slice(-1) - 1 : 0;
   document.body.dataset.view = view;
@@ -160,14 +166,15 @@ function render() {
   main.innerHTML = {
     day: itinerary,
     rail: transport,
-    ramen: ramenPage,
+    ramen: () => ramenPage(ramen),
     info: travelInfo,
     saved: favorites,
   }[view]();
-  document.title =
-    (view === "day"
-      ? days[current][0] + " " + days[current][2]
-      : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
+  document.title = ramen
+    ? ramen.name + "・" + ramen.area + "｜東京冬旅"
+    : (view === "day"
+        ? days[current][0] + " " + days[current][2]
+        : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
   if (oshiageLink)
     openGuide("arrival", airportTrains.arrival.indexOf(oshiageOption));
   else if (keiseiLink) openGuide("arrival", 1);
