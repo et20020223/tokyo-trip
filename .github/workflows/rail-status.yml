@@ -27,7 +27,7 @@ jobs:
         id: window
         run: |
           day=$(TZ=Asia/Tokyo date +%Y%m%d)
-          if [[ "$GITHUB_EVENT_NAME" != schedule || ( "$day" -ge 20261226 && "$day" -le 20270105 ) ]]; then
+          if [[ "$day" -ge 20261226 && "$day" -le 20270105 ]]; then
             echo 'active=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4

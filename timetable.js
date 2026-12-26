@@ -228,13 +228,14 @@ function timetablePage(hash) {
   return `<section class="tt"><div class="ttHead"><h2>列車時刻表</h2><a href="#rail">搭車攻略 ${icon("right", 15)}</a></div>
  <div class="ttDays">${days.map(([date, w, title], i) => `<a href="#timetable-${i + 1}" ${day === i ? 'aria-current="date"' : ""}><b>${date} <small>${w}</small></b>${title}</a>`).join("")}</div>
  <div class="ttPanel"><div class="ttFields">
- <label>搭乘路段<select id="ttLeg">${railDays.map((keys, i) => `<optgroup label="${days[i][0]}　${days[i][2]}">${keys.map((k) => `<option value="${k}" ${active === k ? "selected" : ""}>${legName(k)}</option>`).join("")}</optgroup>`).join("")}</select></label>
- <label>出發時間（日本）<input id="ttTime" type="time" value="${legs[active][1]}"></label>
+ <label class="ttDate">出發日期<select id="ttDate">${days.map(([date, w], i) => `<option value="${i + 1}" ${day === i ? "selected" : ""}>${date}（${w}）</option>`).join("")}</select></label>
+ <label class="ttRoute">搭乘路段<select id="ttLeg">${railDays.map((keys, i) => `<optgroup label="${days[i][0]}　${days[i][2]}">${keys.map((k) => `<option value="${k}" ${active === k ? "selected" : ""}>${legName(k)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+ <label class="ttDeparture">出發時間（日本）<input id="ttTime" type="time" value="${legs[active][1]}"></label>
  <label>車種<select id="ttType"></select></label>
  <label>停靠站<select id="ttStop"></select></label></div>
  <div class="ttTools"><button data-when="all">全天</button><button data-when="trip">行程時間</button><button data-when="now">日本現在</button><button data-when="reset">重設查詢</button></div>
- </div><div id="ttHint"></div><div id="ttResults"></div>
- <div class="ttFoot">以日本時間顯示，收錄行程相關班次，不含跨午夜列車。機場為行程選班，市區部分路段只列發車時間。時刻表不會即時更新，臨時停駛、加班車與月台異動請查營運公告。</div>
+ </div>${railLive.leg(active)}<div id="ttHint"></div><div id="ttResults"></div>
+ <div class="ttFoot">以日本時間顯示，收錄行程相關班次，不含跨午夜列車。機場為行程選班，市區部分路段只列發車時間。誤點及停駛通報會另外顯示，表列時間仍為原訂時刻。請以車站看板為準。</div>
  </section>`;
 }
 const platformNames = {
@@ -417,11 +418,13 @@ function ttRow(k, r, filter) {
  <div class="ttAt"><strong>${dep}</strong>${arr ? `<small>→ ${arr}</small>` : ""}</div>
  <div class="ttService"><b><span class="ttStripe">${ttColors(line)}</span>${label}</b><span>${direction}${trip ? "<br>" + stops[0] + " → " + last : ""}</span></div>
  <div class="ttBadge">${pass ? `<em>通過${last}</em>` : change ? `<em>${change}轉乘</em>` : `<b>停${last}</b>`}${!pass ? `<small>${count} 站${arr ? " · " + (minutes(arr) - minutes(dep)) + " 分" : ""}</small>` : ""}</div>
+ ${railLive.row(r)}
  </summary>
  <div class="ttDetail">
  ${pass ? `<p class="ttWarn">這班車不停${last}，請改搭${k === "gotoku" ? "各站停車" : "其他停靠淺草橋的列車"}。</p>` : ""}
  ${isOshiage ? '<p class="ttWarn">這班往羽田的車通過淺草橋。請在押上下車，改搭三崎口行。</p>' : ""}
  ${trip ? `<p>${boarding[0].dir}　·　${boarding[0].info.platform} 號月台</p>` : ""}
+ ${timetablePhotos(r)}
  <ol>${path}</ol>
  <div class="ttRefs">${trip ? `<button data-airtrip="${extra.join("-")}">月台、票價與圖解 ${icon("right", 15)}</button>` : ""}${source}</div>
  </div></details>`;
@@ -447,6 +450,9 @@ function initTimetable() {
   );
   stop.innerHTML = '<option value="">不限站名</option>' + options(stations);
   $("#ttHint").innerHTML = ttAdvice(key, day, rows);
+  $("#ttDate").onchange = (event) => {
+    location.hash = "timetable-" + event.target.value;
+  };
   leg.onchange = () => {
     const d = railDays.findIndex((list) => list.includes(leg.value));
     location.hash = "timetable-" + (d + 1) + "-" + leg.value;
@@ -472,6 +478,7 @@ function initTimetable() {
       (matching.length > size
         ? `<div class="ttPager"><button data-page="-1" ${offset ? "" : "disabled"}>← 上一頁</button><span>${offset + 1}–${offset + list.length} / ${matching.length}</span><button data-page="1" ${offset + size >= matching.length ? "disabled" : ""}>下一頁 →</button></div>`
         : "");
+    railLive.render(results);
     if (scroll) results.scrollIntoView({ block: "start" });
   }
   for (const input of [time, type, stop]) input.onchange = () => show();

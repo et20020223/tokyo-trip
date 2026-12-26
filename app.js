@@ -41,7 +41,7 @@ function item(d, j) {
   const [time, title, desc, img, q, key, source, other] = days[d][4][j],
     id = d + "-" + j;
   return `<li class="event"><div class="when">${time}</div><article>${pic(img)}
- <div class="place"><h3>${title}</h3><p>${desc}</p>
+ <div class="place"><h3>${title}</h3><p>${desc}</p>${key ? railLive.event(key) : ""}
  <div class="actions">${key ? guideButton(key) : ""}${key === "asakusa" ? `<a class="go" href="#ramen">${icon("bowl", 17)}鴨to蔥菜單</a>` : ""}${q ? mapLink(q, other ? "淺草寺" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source ? official(source) : ""}</div></div>
  <button class="save" aria-label="收藏${title}" data-save="${id}" aria-pressed="${saved.has(id)}">${icon("bookmark", 21)}</button></article></li>`;
 }
@@ -86,6 +86,7 @@ function itinerary() {
     stops.map(encodeURIComponent).join("/") +
     "/";
   return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
+ ${railLive.day(current)}
  ${timetableLink(current)}
  <ol>${items.map((_, i) => item(current, i)).join("")}</ol>
  <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
@@ -136,6 +137,7 @@ function favorites() {
   return `<div class="columns"><section><div class="dayheading"><h2>我的收藏</h2></div>${html || '<div class="empty">' + icon("bookmark", 35) + '<h3>還沒有收藏的行程</h3><p>點行程右上角的書籤，就能在這台裝置上快速找到它。</p><a href="#day-1">回到每日行程 →</a></div>'}</section>${sidebar()}</div>`;
 }
 function render() {
+  if ($("#trainZoom").open) $("#trainZoom").close();
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
   const timetable = /^timetable(?:-|$)/.test(hash);
@@ -174,6 +176,8 @@ function render() {
     saved: favorites,
   }[view]();
   if (timetable) initTimetable();
+  railLive.refresh();
+  if (view === "saved") railLive.render();
   document.title = timetable
     ? "列車時刻表｜東京冬旅"
     : ramen
@@ -228,11 +232,12 @@ function directions(from, to, mode) {
     })
   );
 }
-function diagram(stops) {
+function diagram(stops, trip) {
+  let trainIndex = 0;
   return stops
     .map(
       ({ name, action, note, line, dir, info, walkRoute }, i) =>
-        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir, info) : ""}${walkRoute ? `<p>${ext(directions(...walkRoute, "walking"), icon("map", 16) + "步行導航", "go")}</p>` : ""}</div>`,
+        `<div class="stop"><div><b>${i + 1}</b><strong>${name}</strong><small>${action}</small></div><p>${note}</p>${line ? ride(line, dir, info) : ""}${info && line !== "W" ? trainPanel(line, dir, trainIndex++ ? trip.connection : trip.source) : ""}${walkRoute ? `<p>${ext(directions(...walkRoute, "walking"), icon("map", 16) + "步行導航", "go")}</p>` : ""}</div>`,
     )
     .join("");
 }
@@ -321,7 +326,7 @@ function openGuide(key, idx = 0, keepPosition = false) {
  ${isAirport ? board(key, variant) : ""}
  ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
  ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
- <section class="diagram"><h3>怎麼搭・車種、方向與轉乘</h3>${diagram(r.stops)}</section>
+ <section class="diagram"><h3>怎麼搭・車種、方向與轉乘</h3>${diagram(r.stops, r)}</section>
  <div class="fareNotes">${r.fareNote ? `<p>${r.fareNote}</p>` : ""}<p>站數含下車站，不含上車站。車程不含候車、步行及轉乘。票價以成人單程紙票估算，IC 卡金額可能不同。月台以當日看板為準。</p></div>
  ${
    r.steps

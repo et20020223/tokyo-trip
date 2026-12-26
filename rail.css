@@ -1,0 +1,324 @@
+/* Keep date, route and the native time control on the same baseline. */
+.ttFields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(
+      148px,
+      1fr
+    ) repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.ttFields label {
+  display: grid;
+  grid-template-rows: auto 44px;
+  gap: 6px;
+  line-height: 1.45;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ttFields input,
+.ttFields select {
+  box-sizing: border-box;
+  display: block;
+  height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  line-height: normal;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.ttFields select {
+  padding-right: 25px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M2 1.5L7 6.5L12 1.5' stroke='%23384e61' stroke-width='1.7' fill='none'/%3E%3C/svg%3E")
+    right 9px center/12px no-repeat;
+}
+.ttFields input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+.ttFields input::-webkit-datetime-edit {
+  padding: 0;
+}
+.ttDays a {
+  display: grid;
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.ttDays b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ttDays small {
+  line-height: 1;
+}
+.servicePanel {
+  padding: 14px 16px;
+  margin: 0 0 15px;
+  border: 1px solid #d9deda;
+  background: #fffefa;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.tt .servicePanel {
+  margin: 14px 0 0;
+}
+.servicePanel[data-state="warning"] {
+  background: #fff4e8;
+  border-color: #efccaa;
+  color: #873417;
+}
+.servicePanel[data-state="clear"] {
+  background: #edf6ef;
+  border-color: #cbded1;
+  color: #235843;
+}
+.servicePanel p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.serviceHead,
+.serviceHead strong,
+.servicePanel li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.serviceHead {
+  justify-content: space-between;
+}
+.serviceHead strong {
+  font-size: 15px;
+}
+.serviceHead button {
+  font-size: 13px;
+  white-space: nowrap;
+  border: 1px solid #182e4433;
+  background: #ffffff80;
+  padding: 4px 9px;
+  border-radius: 7px;
+}
+.servicePanel ul {
+  margin: 7px 0;
+  padding: 0;
+  list-style: none;
+}
+.servicePanel li {
+  flex-wrap: wrap;
+  gap: 1px 9px;
+  margin: 4px 0;
+  line-height: 1.5;
+}
+.servicePanel li a {
+  font-weight: 600;
+}
+.servicePanel a:hover {
+  text-decoration: underline;
+}
+.servicePanel summary {
+  color: #516578;
+  display: list-item;
+  list-style: revert;
+  font-size: 13px;
+  cursor: pointer;
+  margin-top: 5px;
+}
+.servicePanel summary::after {
+  display: none;
+}
+.servicePanel details[open] ul {
+  border-top: 1px solid #28465b26;
+  padding-top: 7px;
+  color: var(--ink);
+}
+.servicePanel details li {
+  justify-content: space-between;
+}
+.servicePanel details a {
+  color: #274e69;
+}
+.serviceBadge {
+  grid-column: 1/-1;
+  background: #fff2e5;
+  border-radius: 7px;
+  color: #893310;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-top: 8px;
+  padding: 6px 10px;
+}
+.ttRow summary:after {
+  grid-column: 4;
+  grid-row: 1;
+}
+.ttRow .serviceBadge {
+  margin: 0;
+}
+.trainPanel {
+  border-radius: 12px;
+  padding: 12px;
+  margin: 14px 0 8px;
+  background: #f2f4f2;
+  border: 1px solid #e0e6e5;
+  color: var(--ink);
+  font-size: 14px;
+}
+.stop .trainPanel {
+  margin-left: 36px;
+}
+.trainPanelTop {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 13px;
+  flex-wrap: wrap;
+}
+.trainPanelTop > b {
+  color: #215b64;
+}
+.trainCode {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.trainSet button {
+  display: grid;
+  grid-template-columns: minmax(106px, 170px) 1fr;
+  width: 100%;
+  gap: 13px;
+  margin: 10px 0 0;
+  align-items: center;
+  text-align: left;
+  cursor: zoom-in;
+}
+.trainSet button:hover b {
+  text-decoration: underline;
+}
+.trainSet img {
+  display: block;
+  max-width: 100%;
+  border-radius: 8px;
+}
+.trainSet span {
+  display: block;
+  line-height: 1.6;
+}
+.trainSet span b {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.trainSet svg {
+  vertical-align: middle;
+}
+.trainNote {
+  font-size: 12px;
+  margin-top: 9px;
+  color: #526370;
+}
+#trainZoom {
+  width: min(960px, 94vw);
+}
+#trainZoom > img {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+  background: #102331;
+}
+#trainZoom p {
+  margin: 16px 18px 9px;
+  color: var(--ink);
+}
+#trainZoom .credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 18px 18px;
+  color: #345d72;
+  font-size: 13px;
+}
+#trainZoom h2 {
+  font-size: 19px;
+}
+@media (max-width: 930px) {
+  .ttFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ttDate {
+    grid-area: 1/1;
+  }
+  .ttDeparture {
+    grid-area: 1/2;
+  }
+  .ttRoute {
+    grid-column: 1/-1;
+  }
+  .ttFields select {
+    padding-left: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .ttDays {
+    display: none;
+  }
+  .ttPanel {
+    margin-top: 16px;
+  }
+  .servicePanel {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+  .serviceHead strong {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .serviceHead button {
+    padding: 5px 7px;
+  }
+  .trainPanel {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .trainSet button {
+    grid-template-columns: 41% 1fr;
+    gap: 10px;
+  }
+  .trainSet span b {
+    font-size: 14px;
+  }
+  .stop .trainPanel {
+    margin-left: 0;
+  }
+  .trainPanelTop span {
+    font-weight: 600;
+  }
+  .trainPanelTop {
+    gap: 4px 8px;
+  }
+  .trainSet img {
+    align-self: start;
+  }
+  .ttFields input,
+  .ttFields select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .ttFields input {
+    padding: 0 4px;
+  }
+  .ttFields select {
+    padding: 0 19px 0 6px;
+    background-position: right 5px center;
+  }
+  .trainSet button {
+    grid-template-columns: 1fr;
+  }
+  .trainSet img {
+    width: 100%;
+  }
+}

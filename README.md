@@ -2,7 +2,17 @@
 
 [開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [列車時刻表](https://et20020223.github.io/tokyo-trip/#timetable) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [拉麵攻略](https://et20020223.github.io/tokyo-trip/#ramen) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
 
-2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與時刻為規劃資料，不會即時更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
+2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與班表為原訂時間，路線運行通報會另外更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
+
+## 運行提醒與列車實拍
+
+每日行程列出當天可能搭乘的路線，列車時刻表只顯示選定路段。提醒反映查詢當下的運行通報，行程在未來時請於當日再看一次。班表不會自動加上誤點分鐘數。
+
+- 都營淺草線直接讀取[東京都交通局運行資訊／公共交通開放資料中心](https://ckan.odpt.org/dataset/r_train_status-toei)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，擷取異常類型與區間並轉為中文）。其餘路線和都營備援讀取 [Yahoo! 路線情報關東地區](https://transit.yahoo.co.jp/diainfo/area/4)，只保留路線編號、異常類別、區間和更新時間。點路線可查看原文。
+- [Rail service updates](https://github.com/et20020223/tokyo-trip/actions/workflows/rail-status.yml) 在旅程期間每 5 分鐘安排一次更新，至日本時間 2027/01/05 結束。GitHub Actions 可能排隊。公開路況放在獨立的 [rail-live 分支](https://github.com/et20020223/tokyo-trip/tree/rail-live)，網頁開啟時每分鐘檢查。區域資料逾 15 分鐘或都營資料過有效期便不採用。資料缺失時可直接點路線查詢。
+- 在班次或搭車攻略點照片可放大並查看授權。機場班表依[運用代碼](https://www.tetsudo.com/column/1448/)區分京急 H、京成 K 和都營 T。只能推定原訂車輛所屬公司，無法保證實際車型。請再看車次、車種、目的地與停靠站。
+- `rolling-stock.js` 對照 [Wikimedia Commons](https://commons.wikimedia.org/) 原始檔名。照片使用未修改的 960px 縮圖，江之電由 Nagara373 拍攝，其餘由 MaedaAkihiko 拍攝。E259 採 [CC0](https://creativecommons.org/publicdomain/zero/1.0/)，其餘使用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。每張圖片的出處列在放大視窗。
+- `node tests/rail-live.cjs` 可驗證路線對應、車型照片、資料過期、來源中斷與恢復。
 
 ## 列車時刻表
 
