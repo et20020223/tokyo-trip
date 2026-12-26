@@ -1,0 +1,464 @@
+.ttLink {
+  display: flex;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: #e9efef;
+  color: var(--ink);
+  margin: 0 0 21px;
+  font-size: 15px;
+}
+.ttLink span {
+  font-size: 14px;
+  color: #476170;
+  margin-left: auto;
+}
+.ttLink b {
+  white-space: nowrap;
+}
+.ttLink:hover,
+.ttTools button:hover,
+.ttPager button:enabled:hover {
+  background: #dce7e8;
+}
+.inside .ttLink {
+  margin: 15px 0;
+}
+.tt {
+  max-width: 960px;
+  margin: auto;
+}
+.ttHead,
+.ttTools,
+.ttPager,
+.ttRefs,
+.ttHead b,
+.ttService b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ttHead,
+.ttPager {
+  justify-content: space-between;
+}
+.ttHead a,
+.ttRefs,
+.ttTools,
+.ttPager,
+.ttEmpty button {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ttDays,
+.ttFields,
+.ttRow summary {
+  display: grid;
+  gap: 12px;
+}
+.ttDays {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  margin: 18px 0 14px;
+}
+.ttDays a {
+  display: block;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 2px;
+  font-size: 14px;
+  background: #fffefa;
+}
+.ttDays b {
+  display: block;
+  font-size: 17px;
+}
+.ttDays a[aria-current],
+.ttDays a:hover {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.ttPanel,
+.ttList,
+.ttCompare,
+.ttEmpty {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fffefa;
+}
+.ttPanel,
+.ttEmpty {
+  padding: 18px;
+}
+.ttFields {
+  grid-template-columns: minmax(0, 2fr) minmax(145px, 1fr) repeat(
+      2,
+      minmax(0, 1fr)
+    );
+}
+.ttFields label {
+  font-size: 14px;
+  min-width: 0;
+  font-weight: 600;
+}
+.ttFields select,
+.ttFields input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid #c8d1d2;
+  margin-top: 6px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: white;
+  text-overflow: ellipsis;
+}
+.ttTools,
+.ttRefs {
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.ttTools button,
+.ttPager button,
+.ttEmpty button {
+  border-radius: 8px;
+  background: #edf2f2;
+  padding: 6px 12px;
+}
+.ttTools button:last-child {
+  margin-left: auto;
+  background: transparent;
+  color: var(--muted);
+}
+.ttAdvice {
+  padding: 19px 6px;
+  font-size: 15px;
+}
+.ttAdvice p {
+  margin-top: 5px;
+}
+.ttAdvice .ttHead b {
+  font-size: 17px;
+}
+.tt small,
+.ttFoot {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ttDays small {
+  color: inherit;
+}
+.ttWarn {
+  color: #874029;
+  margin-top: 8px;
+  background: #fff0e4;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.ttWarn a {
+  text-decoration: underline;
+}
+.ttRefs {
+  column-gap: 18px;
+  color: #2c5976;
+  margin-top: 10px;
+}
+.tt summary {
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+}
+.tt summary::-webkit-details-marker {
+  display: none;
+}
+.tt summary:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #73818c;
+  border-bottom: 2px solid #73818c;
+  transform: rotate(45deg);
+  margin: 0 3px 4px 0;
+}
+.tt details[open] summary:after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+.ttCompare summary {
+  padding: 11px 17px;
+  display: flex;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: bold;
+}
+.ttCompare small {
+  font-weight: 400;
+  margin-left: auto;
+}
+.ttCompareBody section {
+  font-size: 14px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.ttCompareBody b,
+.ttHighlight b {
+  color: var(--red);
+}
+.ttCompareBody del {
+  color: var(--muted);
+  text-decoration: none;
+}
+.ttCount {
+  margin: 20px 2px 10px;
+}
+#ttResults {
+  scroll-margin-top: 90px;
+}
+.ttList {
+  overflow: hidden;
+}
+.ttRow + .ttRow {
+  border-top: 1px solid var(--line);
+}
+.ttRow summary {
+  grid-template-columns: 135px 1fr auto 12px;
+  padding: 15px 20px;
+  line-height: 1.4;
+}
+.ttRow[open] summary,
+.ttRow summary:hover {
+  background: #f1f5f4;
+}
+.ttAt {
+  font-variant-numeric: tabular-nums;
+}
+.ttAt strong {
+  font-size: 21px;
+  margin-right: 6px;
+}
+.ttService > span,
+.ttBadge small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.ttStripe {
+  display: flex;
+  gap: 2px;
+  align-self: stretch;
+  min-height: 16px;
+  padding: 2px 0;
+}
+.ttStripe i {
+  width: 5px;
+  border-radius: 3px;
+}
+.ttBadge {
+  text-align: right;
+  font-size: 14px;
+}
+.ttBadge b,
+.ttBadge em {
+  color: #266550;
+  font-style: normal;
+  font-weight: 650;
+}
+.ttBadge em {
+  color: var(--red);
+}
+.ttPass .ttAt strong {
+  color: var(--muted);
+}
+.ttDetail {
+  padding: 12px 20px 19px;
+  font-size: 15px;
+}
+.ttDetail ol {
+  padding: 10px 0;
+  list-style: none;
+}
+.ttDetail li {
+  position: relative;
+  padding: 7px 0 7px 30px;
+}
+.ttDetail li:not(:last-child):before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  width: 4px;
+  top: 20px;
+  height: 100%;
+  background: var(--route);
+}
+.ttDetail li:after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 13px;
+  width: 8px;
+  height: 8px;
+  background: white;
+  border: 3px solid var(--route);
+  border-radius: 50%;
+}
+.ttDetail li.ttSkip:after {
+  border: 2px solid #939da1;
+  left: 3px;
+}
+.ttSkip b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.ttDetail li.ttSwitch:after {
+  border-color: var(--red);
+}
+.ttDetail li small {
+  margin-left: 10px;
+  color: #25644a;
+  background: #edf4ef;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.ttDetail :is(.ttSwitch, .ttSkip) small {
+  color: var(--red);
+  background: #fff0e4;
+}
+.ttDetail li p {
+  margin: 6px 0;
+  color: #455f70;
+}
+.ttPager,
+.ttFoot {
+  margin-top: 16px;
+}
+.ttPager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ttEmpty button {
+  margin: 6px;
+}
+@media (max-width: 790px) {
+  .ttDays {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .ttDays a {
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .ttDays b {
+    font-size: 15px;
+  }
+  .ttFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ttPanel {
+    padding: 13px;
+  }
+  .ttTools {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .ttTools button {
+    padding: 7px 9px;
+  }
+  .ttRow summary {
+    grid-template-columns: 68px 1fr auto 10px;
+    gap: 8px;
+    padding: 14px;
+  }
+  .ttAt small {
+    display: block;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 500px) {
+  .ttLink {
+    font-size: 14px;
+    padding: 10px;
+    gap: 5px;
+  }
+  .ttLink span {
+    font-size: 12px;
+    text-align: right;
+  }
+  .ttHead h2 {
+    font-size: 23px;
+  }
+  .ttAdvice .ttHead {
+    flex-wrap: wrap;
+  }
+  .ttAdvice .ttHead b {
+    font-size: 15px;
+  }
+  .tt small,
+  .ttService > span,
+  .ttBadge small,
+  .ttBadge,
+  .ttFoot {
+    font-size: 12px;
+  }
+  .ttRow summary {
+    font-size: 14px;
+    grid-template-columns: 53px minmax(0, 1fr) auto 9px;
+    gap: 6px;
+    padding: 13px 10px;
+  }
+  .ttAt strong {
+    font-size: 18px;
+  }
+  .ttService b {
+    gap: 4px;
+  }
+  .ttStripe i {
+    width: 4px;
+  }
+  .ttBadge {
+    max-width: 76px;
+  }
+  .ttTools button {
+    padding: 6px;
+  }
+  .ttDetail {
+    padding: 10px 13px;
+  }
+  .ttFields {
+    gap: 10px;
+  }
+  .ttFields input,
+  .ttFields select {
+    padding: 0 4px;
+  }
+  .ttFields label {
+    font-size: 13px;
+  }
+  .ttCompare summary {
+    padding: 12px;
+  }
+  .ttDays {
+    gap: 5px;
+  }
+  .ttPanel {
+    padding: 10px;
+  }
+}
+.ttJP {
+  color: var(--muted);
+  font-size: 13px;
+  display: inline-block;
+  margin-left: 3px;
+}
+.ttHead.ttCount {
+  scroll-margin-top: 80px;
+}

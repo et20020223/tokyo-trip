@@ -1,8 +1,16 @@
 # 東京冬旅
 
-[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [拉麵攻略](https://et20020223.github.io/tokyo-trip/#ramen) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
+[開啟旅遊手帖](https://et20020223.github.io/tokyo-trip/) · [列車時刻表](https://et20020223.github.io/tokyo-trip/#timetable) · [搭車攻略](https://et20020223.github.io/tokyo-trip/#rail) · [12/31 成田到飯店](https://et20020223.github.io/tokyo-trip/#arrival) · [1/5 飯店到成田](https://et20020223.github.io/tokyo-trip/#departure) · [拉麵攻略](https://et20020223.github.io/tokyo-trip/#ramen) · [航班住宿](https://et20020223.github.io/tokyo-trip/#info)
 
 2026 年 12 月 31 日至 2027 年 1 月 5 日的個人跨年行程。行程與時刻為規劃資料，不會即時更新。搭車前請查 [京成](https://www.keisei.co.jp/)、[都營淺草線](https://www.kotsu.metro.tokyo.jp/subway/schedule/asakusa_log.html) 與 [JR 東日本](https://timetables.jreast.co.jp/) 的運行狀態。各路段另附相關官方資料。
+
+## 列車時刻表
+
+在每日行程或搭車攻略點「時刻表查詢」。選日期、搭乘路段、出發時間、車種或停靠站，再點開班次查看逐站順序。「全天」列出該路段所有收錄班次。可直接開啟[鎌倉往稻村崎](https://et20020223.github.io/tokyo-trip/#timetable-3-en)或[新宿往豪德寺](https://et20020223.github.io/tokyo-trip/#timetable-5-gotoku)。
+
+- 依 2026/12/31 至 2027/01/05 的行程整理 33 個路段。12/31 至 1/3 採假日時刻，1/4 及 1/5 採平日時刻。收錄範圍限行程內的列車與部分通過目的站的對照班次。機場沿用搭車攻略的選班，含東京、押上轉乘。未收錄跨午夜、部分臨時或需另核對運轉日的列車。
+- 資料整理於 2026/12/26。來源包含 [JR 東日本](https://timetables.jreast.co.jp/)、[富士急行](https://www.fujikyu-railway.jp/fujikaiyuu/)、[都營](https://www.kotsu.metro.tokyo.jp/subway/timetable/asakusa/A18SH.html)、[江之電](https://enoden.co.jp/train/station/kamakura/time-table/)及[Yahoo! 路線情報](https://transit.yahoo.co.jp/timetable)等。各段附原班表或鐵路官網。JR 以同一列車的兩站時刻配對，部分站只公布發車時刻，到站時間僅供參考。沒有可靠到站資料的班次只顯示發車時間。
+- `departures.js` 依車種、終點與停站順序分組，`-` 標示通過站，`!` 標示換車站。`timetable.js` 管理日期、路段、預設查詢時間與篩選。若調整 `trip.js` 的機場班次順序，需一併調整索引。從專案根目錄執行 `node tests/timetable.cjs` 檢查資料與行程銜接。
 
 ## 搭車資料
 

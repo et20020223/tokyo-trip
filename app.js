@@ -86,11 +86,13 @@ function itinerary() {
     stops.map(encodeURIComponent).join("/") +
     "/";
   return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
+ ${timetableLink(current)}
  <ol>${items.map((_, i) => item(current, i)).join("")}</ol>
  <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
 }
 function transport() {
   return `<div class="columns"><section><div class="dayheading"><h2>搭車攻略</h2></div><p class="intro">選擇路段，查看圖解步驟、行車方向和轉乘站。虛線表示步行。</p>
+ ${timetableLink(current, "", true)}
  ${days.map(([date, , title, , , keys], i) => `<section class="group"><h3><small>${date}</small>${title}</h3>${routeList(keys)}</section>`).join("")}</section>
  <aside><section class="side"><h3>${icon("info")}出發前確認</h3><p>京成與都營淺草線直通若未恢復，往返機場請改用 JR 備案。跨年期間請再次查詢假日時刻。</p><div class="actions">${official("keisei")}${official("toei")}</div></section>
  <section class="side"><h3>${icon("train")}路線顏色</h3>${Object.entries(rail)
@@ -136,6 +138,7 @@ function favorites() {
 function render() {
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
+  const timetable = /^timetable(?:-|$)/.test(hash);
   const keiseiLink = hash === "arrival-keisei";
   const oshiageLink = hash === "arrival-oshiage";
   const airportLink =
@@ -143,7 +146,7 @@ function render() {
   const ramen = shopList.find((shop) => shopLink(shop) === hash);
   view = ramen
     ? "ramen"
-    : airportLink
+    : airportLink || timetable
       ? "rail"
       : ["saved", "rail", "info"].includes(hash)
         ? hash
@@ -165,16 +168,19 @@ function render() {
     .join("");
   main.innerHTML = {
     day: itinerary,
-    rail: transport,
+    rail: timetable ? () => timetablePage(hash) : transport,
     ramen: () => ramenPage(ramen),
     info: travelInfo,
     saved: favorites,
   }[view]();
-  document.title = ramen
-    ? ramen.name + "・" + ramen.area + "｜東京冬旅"
-    : (view === "day"
-        ? days[current][0] + " " + days[current][2]
-        : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
+  if (timetable) initTimetable();
+  document.title = timetable
+    ? "列車時刻表｜東京冬旅"
+    : ramen
+      ? ramen.name + "・" + ramen.area + "｜東京冬旅"
+      : (view === "day"
+          ? days[current][0] + " " + days[current][2]
+          : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
   if (oshiageLink)
     openGuide("arrival", airportTrains.arrival.indexOf(oshiageOption));
   else if (keiseiLink) openGuide("arrival", 1);
@@ -308,6 +314,10 @@ function openGuide(key, idx = 0, keepPosition = false) {
  <div class="inside">
  ${variants.length > 1 ? `<div class="variants">${variants.map((v, i) => `<button data-variant="${i}" aria-pressed="${i === idx}">${v.label}</button>`).join("")}</div>` : ""}
  ${isAirport && (variant.label === "京成直通" || variant === oshiageOption) ? `<div class="caution">${icon("info", 18)}<span>${variant === oshiageOption ? "押上轉乘需兩段都通車。若京成無法到押上，或都營押上至淺草橋仍停駛，請改搭 JR。" : "僅適用於京成與都營恢復直通後。若仍停駛，請改搭 JR。"}${official("keisei")} ${official("toei")}</span></div>` : ""}
+ ${timetableLink(
+   days.findIndex((day) => day[5].includes(key)),
+   key === "asakusa" && idx ? "tx" : key,
+ )}
  ${isAirport ? board(key, variant) : ""}
  ${r.note ? `<p class="routeNote">${r.note}</p>` : ""}
  ${r.steps ? '<div class="jumps"><button data-jump=".steps">圖解步驟 ↓</button>' + (r.say ? '<button data-jump=".say">對話用語 ↓</button>' : "") + "</div>" : ""}<div class="linehead"><strong>${icon("map")}交通與行程詳情</strong>${ext(link, "地圖")}</div>
