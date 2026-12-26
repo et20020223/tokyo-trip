@@ -255,11 +255,12 @@ const railLive = (() => {
     <p>資料來自 ${ext("https://transit.yahoo.co.jp/diainfo/area/4", "Yahoo! 路線情報")}${codes.includes(128) ? `、${ext("https://ckan.odpt.org/dataset/r_train_status-toei", "東京都交通局／ODPT")}（${ext("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}，中文整理）` : ""}。</p></details>`;
     }
   }
-  async function request(url) {
+  async function request(url, headers = {}) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const resp = await fetch(url, {
+        headers,
         signal: controller.signal,
         cache: "no-store",
         credentials: "omit",
@@ -271,7 +272,16 @@ const railLive = (() => {
       clearTimeout(timeout);
     }
   }
-  async function refresh(force = false) {
+  let lastBranchCheck = 0,
+    regionalAsOf = 0;
+  function updateRegional(data) {
+    const asOf = Date.parse(data.asOf);
+    if (asOf < regionalAsOf || asOf > Date.now() + 120000) return;
+    regional = parseRegional(data);
+    regionalAsOf = asOf;
+    render();
+  }
+  async function refresh(force = false, manual = false) {
     if (!document.querySelector(".servicePanel")) return;
     if (loading || (!force && Date.now() - last < 60000)) {
       render();
@@ -281,14 +291,24 @@ const railLive = (() => {
     loading = true;
     render();
     const jobs = [
-      request(feed + "?minute=" + Math.floor(last / 60000)).then((d) => {
-        regional = parseRegional(d);
-      }),
+      request(feed + "?minute=" + Math.floor(last / 60000)).then(
+        updateRegional,
+      ),
       request(toeiUrl).then((d) => {
         toei = parseToei(d);
       }),
     ];
-    await Promise.allSettled(jobs.map((job) => job.then(() => render())));
+    // Raw GitHub can lag the branch by five minutes. Limit API checks on shared networks.
+    if (manual || last - lastBranchCheck >= 300000) {
+      lastBranchCheck = last;
+      jobs.push(
+        request(
+          "https://api.github.com/repos/et20020223/tokyo-trip/contents/status.json?ref=rail-live",
+          { Accept: "application/vnd.github.raw+json" },
+        ).then(updateRegional),
+      );
+    }
+    await Promise.allSettled(jobs);
     loading = false;
     render();
   }
@@ -299,7 +319,7 @@ const railLive = (() => {
     return `<div hidden class="serviceBadge" data-service="${codes.join(",")}"></div>`;
   }
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-recheck]")) refresh(true);
+    if (e.target.closest("[data-recheck]")) refresh(true, true);
   });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) refresh();

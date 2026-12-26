@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
-const time = new Date("2026-12-31T08:00:00+09:00").getTime();
+let time = new Date("2026-12-31T08:00:00+09:00").getTime();
 const date = (ms) => new Date(time + ms).toISOString();
 let area = {
   asOf: date(0),
@@ -69,6 +69,13 @@ const { railLive, railDays, ttTrains, timetablePhotos, trainFiles } =
   await railLive.refresh(true);
   assert.equal(panel.dataset.state, "clear");
   area.asOf = date(-16 * 60000);
+  await railLive.refresh(true);
+  assert.equal(
+    panel.dataset.state,
+    "clear",
+    "older cached data must not displace current results",
+  );
+  time += 16 * 60000;
   await railLive.refresh(true);
   assert.equal(panel.dataset.state, "pending");
   assert.match(panel.innerHTML, /過期/);
