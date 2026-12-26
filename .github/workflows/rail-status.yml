@@ -1,0 +1,52 @@
+name: Rail service updates
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/rail-status.yml"
+      - "scripts/rail_status.py"
+      - "rail-live.js"
+  workflow_dispatch:
+  schedule:
+    # UTC. Covers the lead-up and entire trip through Jan 5 JST.
+    - cron: "3-58/5 * 26-31 12 *"
+    - cron: "3-58/5 * 1-5 1 *"
+
+permissions:
+  contents: write
+concurrency:
+  group: rail-service
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check travel window
+        id: window
+        run: |
+          day=$(TZ=Asia/Tokyo date +%Y%m%d)
+          if [[ "$GITHUB_EVENT_NAME" != schedule || ( "$day" -ge 20261226 && "$day" -le 20270105 ) ]]; then
+            echo 'active=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.active
+      - name: Collect current line statuses
+        if: steps.window.outputs.active
+        run: python3 scripts/rail_status.py "$RUNNER_TEMP/status.json"
+      - name: Publish data only to rail-live
+        if: steps.window.outputs.active
+        run: |
+          file=$(git hash-object -w "$RUNNER_TEMP/status.json")
+          tree=$(printf '100644 blob %s\tstatus.json\n' "$file" | git mktree)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/rail-live > /dev/null; then
+            git fetch --depth=1 origin refs/heads/rail-live
+            if [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]; then exit 0; fi
+            parent=(-p FETCH_HEAD)
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          revision=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh rail service data")
+          git push origin "$revision:refs/heads/rail-live"
