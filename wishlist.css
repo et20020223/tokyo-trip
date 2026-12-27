@@ -75,7 +75,7 @@
   border-bottom: 1px solid var(--line);
   gap: 22px;
 }
-.wish-tabs button {
+.wish-tabs :is(button,a) {
   padding: 10px 0;
   border-bottom: 3px solid transparent;
   color: var(--muted);

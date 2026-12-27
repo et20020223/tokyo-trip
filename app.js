@@ -86,8 +86,8 @@ function itinerary() {
   return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
  ${railLive.day(current)}
  ${timetableLink(current)}
- <ol>${timeline.map((entry) => entry.html).join("")}</ol>
  ${wishlist.nearby(current)}
+ <ol>${timeline.map((entry) => entry.html).join("")}</ol>
  <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
 }
 function transport() {
@@ -124,6 +124,7 @@ function render() {
   if ($("#trainZoom").open) $("#trainZoom").close();
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
+  wishlist.route(hash);
   const timetable = /^timetable(?:-|$)/.test(hash);
   const keiseiLink = hash === "arrival-keisei";
   const oshiageLink = hash === "arrival-oshiage";
@@ -134,9 +135,11 @@ function render() {
     ? "ramen"
     : airportLink || timetable
       ? "rail"
-      : ["saved", "rail", "info"].includes(hash)
-        ? hash
-        : "day";
+      : wishlist.onMap()
+        ? "saved"
+        : ["saved", "rail", "info"].includes(hash)
+          ? hash
+          : "day";
   if (view === "day")
     current = /^day-[1-6]$/.test(hash) ? +hash.slice(-1) - 1 : 0;
   document.body.dataset.view = view;
@@ -159,6 +162,7 @@ function render() {
     info: travelInfo,
     saved: wishlist.page,
   }[view]();
+  wishlist.mount();
   if (timetable) initTimetable();
   railLive.refresh();
   if (view === "saved") railLive.render();

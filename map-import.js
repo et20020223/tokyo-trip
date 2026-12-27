@@ -226,7 +226,7 @@ const mapImport = (() => {
         "Snoopy Town Shop Yokohama Minatomirai Store",
         "Snoopy Town Shop 橫濱港未來店",
       ],
-      [35.456, 139.632],
+      [35.456944, 139.631556],
       "購物",
     ],
     [
@@ -241,7 +241,7 @@ const mapImport = (() => {
         "Nikutatsu Ginza",
         "近江うし焼肉にくTATSU銀座",
       ],
-      [35.671, 139.764],
+      [35.670883, 139.764465],
       "餐廳",
     ],
     [
@@ -252,7 +252,7 @@ const mapImport = (() => {
       "2027/1/3 11:30–23:30",
       sources.beef[1],
       ["Gyu-Kaku Shibuya Dogenzaka", "牛角渋谷道玄坂"],
-      [35.659, 139.697],
+      [35.658919, 139.697283],
       "餐廳",
     ],
     [
@@ -263,7 +263,7 @@ const mapImport = (() => {
       "",
       sources.apa[1],
       ["APA Hotel Asakusabashi Ekimae", "APA Hotel Asakusabashi Station"],
-      [35.698, 139.785],
+      [35.698079, 139.784982],
       "其他",
     ],
   ];
@@ -279,7 +279,7 @@ const mapImport = (() => {
   ];
   const branches = {
     asakusa: [
-      [35.711, 139.797],
+      [35.71085, 139.795731],
       [
         "鴨to葱浅草店",
         "らーめん鴨to葱浅草",
@@ -289,11 +289,11 @@ const mapImport = (() => {
       ],
     ],
     iruca: [
-      [35.665, 139.733],
+      [35.664794, 139.731682],
       ["入鹿TOKYO六本木店", "IRUCA Tokyo Roppongi", "Iruca Tokyo"],
     ],
     afuri: [
-      [35.671, 139.704],
+      [35.672992, 139.703812],
       [
         "AFURI原宿店",
         "AFURI Harajuku",
@@ -303,7 +303,7 @@ const mapImport = (() => {
       ],
     ],
     hosenka: [
-      [35.694, 139.702],
+      [35.694416, 139.700745],
       [
         "らぁ麺鳳仙花",
         "金目鯛らぁ麺鳳仙花新宿店",
@@ -312,7 +312,7 @@ const mapImport = (() => {
       ],
     ],
     konjiki: [
-      [35.689, 139.711],
+      [35.688667, 139.708267],
       [
         "金色不如帰新宿御苑本店",
         "SOBA HOUSE 金色不如帰",
@@ -321,7 +321,7 @@ const mapImport = (() => {
       ],
     ],
     shibasaki: [
-      [35.658, 139.697],
+      [35.657645, 139.69958],
       ["柴崎亭渋谷", "Shibasakitei Shibuya"],
     ],
   };
@@ -369,6 +369,7 @@ const mapImport = (() => {
         return [
           {
             name: title,
+            point: at,
             jp,
             category,
             area,
@@ -520,6 +521,7 @@ const mapImport = (() => {
       area: t["addr:quarter"] || t["addr:suburb"] || "",
       source: origin + "/" + type + "/" + id,
       photo: null,
+      point,
       osm: true,
       commons: t.wikimedia_commons,
       wiki: t.wikipedia,
@@ -716,6 +718,7 @@ const mapImport = (() => {
       options = form.querySelector(".map-options"),
       submit = form.querySelector(".wish-primary");
     let photo = initial.mapPhoto || null,
+      point = initial.point || null,
       revision = 0,
       timer;
     const auto = new Map();
@@ -800,6 +803,11 @@ const mapImport = (() => {
         )
           kept.push("照片");
       }
+      if (
+        overwrite ||
+        !kept.some((k) => ["店名", "地址", "日文名稱"].includes(k))
+      )
+        point = data.point || point;
       paintPhoto();
       options.replaceChildren();
       const missing = ["name", "address", "hours"]
@@ -831,6 +839,7 @@ const mapImport = (() => {
       try {
         const loc = await resolve(input.value);
         if (!current(i)) return;
+        if (loc.coords) point = loc.coords;
         if (loc.name && !form.elements.name.value.trim()) {
           form.elements.name.value = loc.name;
           auto.set("name", loc.name);
@@ -911,6 +920,7 @@ const mapImport = (() => {
       }
       auto.clear();
       photo = initial.mapPhoto || null;
+      point = input.value === initial.map ? initial.point : null;
       paintPhoto();
       if (parse(input.value)) {
         busy(true);
@@ -944,7 +954,33 @@ const mapImport = (() => {
       } else run();
     };
     paintPhoto();
-    return () => photo;
+    return () => ({ mapPhoto: photo, point });
   }
-  return { attach, photoData, parse, search, inGuide, resolve, osmRow, hours };
+  async function savedPoint(d) {
+    const source =
+      /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\/(\d{1,14})$/.exec(
+        d.source || "",
+      );
+    if (source) {
+      const [o] = await overpass(source[1] + "(" + source[2] + ");");
+      const pt = o?.center || o;
+      if (pt) return [pt.lat, pt.lon];
+    }
+    if (parse(d.map || "")?.short) return (await resolve(d.map)).coords;
+    return null;
+  }
+  return {
+    attach,
+    photoData,
+    parse,
+    search,
+    inGuide,
+    resolve,
+    osmRow,
+    hours,
+    distance,
+    savedPoint,
+    norm,
+    geocode,
+  };
 })();

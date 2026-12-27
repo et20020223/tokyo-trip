@@ -76,12 +76,22 @@ const wishlist = (() => {
   const resetFilters = () => {
     query = filter = category = area = "";
   };
+  // Leaflet owns the map DOM. Keep the viewport and any pin edit on an unchanged sync.
+  let mountedRevision;
+  function revision() {
+    return JSON.stringify([
+      store.user?.id,
+      legacy,
+      store.rows.map((r) => [r.id, r.revision]),
+    ]);
+  }
   function update(reset = false) {
     if (reset) {
       modal.close();
       pending = null;
       resetFilters();
-      tab = "places";
+      geo.reset();
+      if (!onMap()) tab = "places";
     }
     for (const [path, src] of blobUrls)
       if (!store.photos.has(path)) {
@@ -95,12 +105,27 @@ const wishlist = (() => {
         b.setAttribute("aria-pressed", saved.has(b.dataset.save)),
       );
     if (area && !places().some((r) => r.details.area === area)) area = "";
+    if (
+      !reset &&
+      view === "saved" &&
+      onMap() &&
+      mountedRevision === revision() &&
+      main.querySelector("#atlas")
+    ) {
+      const state = document.getElementById("wishSync");
+      if (state) state.textContent = store.status;
+      return;
+    }
     if (view === "saved" || view === "day") {
       const active = document.activeElement,
         focus = main.contains(active) && active.id,
         pos = active.selectionStart;
       const html = view === "saved" ? page() : itinerary();
-      if (main.innerHTML !== html) main.innerHTML = html;
+      if (main.innerHTML !== html) {
+        geo.destroy();
+        main.innerHTML = html;
+        mount();
+      }
       railLive.render();
       const next = focus && document.getElementById(focus);
       if (next) {
@@ -166,19 +191,19 @@ const wishlist = (() => {
       ${store.user ? action("edit", "編輯", id) + action("visit", d.visited ? "改為想去" : "標記已去", id) + (inDay ? "" : action("remove", "移除", id, "wish-remove")) : ""}</div>
     </div></div>`;
   }
+  // Approximate slots are only sort keys. Preserve the original labels on screen.
+  const slots = {
+    早上: "08:00",
+    上午: "10:00",
+    白天: "11:00",
+    中午: "12:00",
+    下午: "14:00",
+    返程: "17:00",
+    傍晚: "17:00",
+    晚餐: "18:00",
+    晚上: "19:00",
+  };
   function timeline(day, items) {
-    // Approximate slots are only sort keys. Preserve the original labels on screen.
-    const slots = {
-      早上: "08:00",
-      上午: "10:00",
-      白天: "11:00",
-      中午: "12:00",
-      下午: "14:00",
-      返程: "17:00",
-      傍晚: "17:00",
-      晚餐: "18:00",
-      晚上: "19:00",
-    };
     const list = items.map(([at, , , , location], i) => ({
       at: slots[at] || at,
       location,
@@ -198,12 +223,23 @@ const wishlist = (() => {
     return list.sort((a, b) => a.at.localeCompare(b.at));
   }
   function nearby(day) {
-    const list = places().filter(
-      ({ details: d }) =>
-        !d.visited && !planned(d) && areas[day].includes(d.area),
-    );
-    if (!list.length) return "";
-    return `<section class="wish-near"><h3>這一帶也想去</h3>${list.map((r) => `<div>${esc(r.details.area)} · ${esc(r.details.name)} ${action("today", "排進今天", r.id, "go")}</div>`).join("")}</section>`;
+    return geo.nearby(day);
+  }
+  function onMap() {
+    return tab === "map";
+  }
+  function route(hash) {
+    geo.destroy();
+    if (/^saved-map(?:-[1-6])?$/.test(hash)) {
+      tab = "map";
+      geo.day = hash === "saved-map" ? -1 : Number(hash.slice(-1)) - 1;
+    } else if (onMap()) tab = "places";
+  }
+  function mount() {
+    if (view === "saved" && onMap()) {
+      mountedRevision = revision();
+      geo.mount();
+    }
   }
   const empty = (title, desc, link = "") =>
     `<div class="empty">${icon("bookmark", 30)}<h3>${title}</h3><p>${desc}</p>${link}</div>`;
@@ -275,12 +311,12 @@ const wishlist = (() => {
     const status = user
       ? `<span>${esc(user.email)} · <span id="wishSync">${store.status}</span></span>${action("sync", "重新同步")}${action("logout", "登出")}`
       : `<span>自由瀏覽，收藏時才需要登入。</span>${store.enabled ? action("login", "使用 Google 登入", "", "go") : ""}`;
-    return `<div class="columns"><section class="wish-main">
+    return `<div class="${onMap() ? "wish-atlas" : "columns"}"><section class="wish-main">
       <div class="wish-heading"><h2>我的收藏</h2>${action("new", "＋ 新增地點", "", "wish-primary")}</div>
       <div class="wish-account">${status}</div>
       ${!user && !store.enabled ? '<p class="wish-hint">雲端收藏尚未啟用，原有書籤仍可在這台裝置查看。</p>' : ""}
       ${legacy.length ? `<div class="wish-hint">此裝置有 ${legacy.length} 筆舊書籤。${user ? action("import", "匯入此帳號", "", "go") : "登入後可選擇匯入。"}</div>` : ""}
-      <div class="wish-tabs">${action("places", "想去清單 · " + all.length, "", tab === "places" ? "selected" : "")}${action("events", "已收藏行程 · " + (saved.size - all.length), "", tab === "events" ? "selected" : "")}</div>
+      <div class="wish-tabs">${action("places", "想去清單 · " + all.length, "", tab === "places" ? "selected" : "")}${action("events", "已收藏行程 · " + (saved.size - all.length), "", tab === "events" ? "selected" : "")}<a class="${onMap() ? "selected" : ""}" href="#saved-map">${icon("map", 16)}地圖</a></div>
       ${
         tab === "places" && all.length
           ? `<div class="wish-filters"><input type="search" id="wishQuery" placeholder="搜尋店名、地址、筆記" aria-label="搜尋收藏" value="${esc(query)}">
@@ -297,7 +333,7 @@ const wishlist = (() => {
         .join("")}</select></div>`
           : ""
       }
-      <div id="wishList">${list()}</div></section>${sidebar()}</div>`;
+      ${onMap() ? geo.page() : `<div id="wishList">${list()}</div>`}</section>${onMap() ? "" : sidebar()}</div>`;
   }
 
   function show(title, body, submit, callback, extra = "") {
@@ -326,7 +362,7 @@ const wishlist = (() => {
   }
   function editor(row, draft = {}) {
     const d = row?.details || draft;
-    let selectedPhoto;
+    let selection;
     const field = (key, label, attrs = "") =>
       `<label>${label}<input name="${key}" value="${esc(d[key])}" maxlength="${key === "name" ? 120 : 500}" ${attrs}></label>`;
     const check = (key, label) =>
@@ -361,7 +397,7 @@ const wishlist = (() => {
         if (!next.name) throw Error("請填店名或景點名稱。");
         if ((next.map && !url(next.map)) || (next.source && !url(next.source)))
           throw Error("請使用 http 或 https 開頭的完整連結。");
-        next.mapPhoto = selectedPhoto();
+        Object.assign(next, selection());
         next.fromOSM =
           /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\//.test(
             next.source,
@@ -374,7 +410,7 @@ const wishlist = (() => {
         const file = form.get("photo");
         if (file?.size) next.mapPhoto = null;
         resetFilters();
-        tab = "places";
+        if (!onMap()) tab = "places";
         await store.commit(
           row?.id || crypto.randomUUID(),
           row,
@@ -385,7 +421,7 @@ const wishlist = (() => {
         notify("已儲存到想去清單");
       },
     );
-    selectedPhoto = mapImport.attach($("#wishForm"), {
+    selection = mapImport.attach($("#wishForm"), {
       ...d,
       uploaded: !!row?.photo_path,
     });
@@ -393,9 +429,12 @@ const wishlist = (() => {
   function plan(row, today = false) {
     const d = row.details,
       p = d.plan || {};
-    const suggested = areas.findIndex((a) => a.includes(d.area));
+    const suggested =
+      geo.bestDay(row) ?? areas.findIndex((a) => a.includes(d.area));
     const day = today
-      ? current
+      ? onMap() && geo.day >= 0
+        ? geo.day
+        : current
       : (p.day ?? (suggested >= 0 ? suggested : current));
     show(
       "安排每日行程",
@@ -465,7 +504,12 @@ const wishlist = (() => {
     if (type === "login") return signin();
     if (type === "new") return editor();
     if (type === "places" || type === "events") {
+      const wasMap = onMap();
       tab = type;
+      if (wasMap) {
+        location.hash = "saved";
+        return;
+      }
       return update();
     }
     if (type === "clear") {
@@ -556,5 +600,15 @@ const wishlist = (() => {
         .catch(() => notify("離線查看尚未準備好"));
     store.start(update, resume).catch(() => notify("暫時無法讀取雲端收藏"));
   }
-  return { start, keys, toggle, page, timeline, nearby };
+  const geo = createTripMap({
+    rows,
+    originals,
+    planned,
+    esc,
+    store,
+    action,
+    areas,
+    slots,
+  });
+  return { start, keys, toggle, page, timeline, nearby, route, mount, onMap };
 })();

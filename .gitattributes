@@ -1,1 +1,2 @@
 vendor/supabase.js -diff linguist-vendored
+vendor/leaflet/* -diff linguist-vendored

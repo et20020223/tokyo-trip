@@ -1,6 +1,6 @@
 // Only static files from this project belong here. Never cache auth or API calls.
 const namePrefix = "tokyo-trip-shell-";
-const version = namePrefix + "14";
+const version = namePrefix + "15";
 const shell = [
   "index.html",
   "privacy.html",
@@ -29,6 +29,10 @@ const shell = [
   "supabase-config.js",
   "wish-store.js",
   "map-import.js",
+  "vendor/leaflet/leaflet.js",
+  "vendor/leaflet/leaflet.css",
+  "trip-map.js",
+  "trip-map.css",
   "wishlist.js",
 ];
 const files = new Set(
