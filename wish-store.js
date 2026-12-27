@@ -220,7 +220,7 @@ const wishStore = (() => {
     const { error } = await client.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: location.origin + location.pathname,
+        redirectTo: new URL("./", location.href).href,
         queryParams: { prompt: "select_account" },
       },
     });

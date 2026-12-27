@@ -314,7 +314,7 @@ const wishlist = (() => {
       );
     show(
       "登入我的收藏",
-      "<p>登入後可在手機和電腦同步想去清單與每日安排。這台裝置會保留離線副本，使用公用裝置時請記得登出。</p>",
+      "<p>登入後可在手機和電腦同步想去清單與每日安排。這台裝置會保留離線副本，使用公用裝置時請記得登出。<a href='privacy.html' target='_blank' rel='noopener'>隱私權政策 ↗</a></p>",
       "使用 Google 登入",
       () => store.login(intent),
     );
@@ -339,7 +339,7 @@ const wishlist = (() => {
       ${store.user ? '<label>照片（JPG、PNG、WebP，3 MB 內）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>' : ""}
       <label class="wish-wide">筆記<textarea name="notes" rows="3" maxlength="2000">${esc(d.notes)}</textarea></label>
       ${check("priority", "必去")}${check("visited", "已去過")}${row?.photo_path ? check("removePhoto", "移除原照片") : ""}
-    </div>${store.user ? "" : "<p>儲存時需要 Google 登入，登入後可加照片。</p>"}`,
+    </div>${store.user ? "" : "<p>儲存時需要 Google 登入，登入後可加照片。<a href='privacy.html' target='_blank' rel='noopener'>隱私權政策 ↗</a></p>"}`,
       store.user ? "儲存收藏" : store.enabled ? "登入並收藏" : "查看登入狀態",
       async (form) => {
         const next = { ...d };
