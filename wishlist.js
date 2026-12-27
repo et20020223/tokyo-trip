@@ -114,7 +114,10 @@ const wishlist = (() => {
     const shop = shops.get(id);
     if (store.photos.has(path) && !blobUrls.has(path))
       blobUrls.set(path, URL.createObjectURL(store.photos.get(path)));
-    const src = blobUrls.get(path) || shop?.photos[shop.cover][0];
+    const src =
+      blobUrls.get(path) ||
+      (!path && mapImport.photoData(row.details.mapPhoto)?.[0]) ||
+      shop?.photos[shop.cover][0];
     return src
       ? `<img class="wish-photo" src="${esc(src)}" alt="" referrerpolicy="no-referrer" />`
       : "";
@@ -130,6 +133,7 @@ const wishlist = (() => {
   function card(row, inDay = false) {
     const { id, details: d } = row,
       plan = planned(d) ? d.plan : null;
+    const imported = !row.photo_path && mapImport.photoData(d.mapPhoto);
     const tags = [
       d.area,
       d.category,
@@ -157,7 +161,8 @@ const wishlist = (() => {
       ${details.map((line) => `<p>${esc(line)}</p>`).join("")}
       <div class="actions">${store.user ? action("plan", plan ? "調整行程" : "加入每日行程", id, "go") : ""}
       ${ext(map, icon("pin", 15) + "地圖")}${shops.has(id) ? `<a href="#${id}">拉麵攻略</a>` : ""}
-      ${url(d.source) ? ext(url(d.source), "來源") : ""}
+      ${url(d.source) ? ext(url(d.source), d.fromOSM ? "© OpenStreetMap 貢獻者" : "來源") : ""}
+      ${imported ? ext(esc(imported[1]), "照片 · " + esc(imported[2])) : ""}
       ${store.user ? action("edit", "編輯", id) + action("visit", d.visited ? "改為想去" : "標記已去", id) + (inDay ? "" : action("remove", "移除", id, "wish-remove")) : ""}</div>
     </div></div>`;
   }
@@ -321,18 +326,24 @@ const wishlist = (() => {
   }
   function editor(row, draft = {}) {
     const d = row?.details || draft;
+    let selectedPhoto;
     const field = (key, label, attrs = "") =>
       `<label>${label}<input name="${key}" value="${esc(d[key])}" maxlength="${key === "name" ? 120 : 500}" ${attrs}></label>`;
     const check = (key, label) =>
       `<label class="wish-check"><input type="checkbox" name="${key}" ${d[key] ? "checked" : ""}>${label}</label>`;
     show(
       row ? "編輯地點" : "新增地點",
-      `${store.enabled ? "" : '<p class="wish-hint">現在可預覽欄位。雲端尚未啟用，填寫內容無法儲存。</p>'}<div class="wish-fields">
+      `${store.enabled ? "" : '<p class="wish-hint">現在可預覽欄位。雲端尚未啟用，填寫內容無法儲存。</p>'}<section class="map-box">
+      <label for="wishMap">${icon("pin", 17)} 從 Google Maps 帶入</label>
+      <div class="map-entry"><input type="url" name="map" id="wishMap" value="${esc(d.map)}" maxlength="8192" placeholder="貼上地點分享連結" autocomplete="off" autocapitalize="none"><button class="map-fetch go" type="button">帶入資料</button></div>
+      <div class="map-result"><div class="map-status" role="status"></div><div class="map-options"></div><div class="map-preview"></div></div>
+      <small>貼上後自動比對旅帖和 <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap 貢獻者</a>的資料。照片依來源提供。</small>
+      </section><div class="wish-fields">
       ${field("name", "店名或景點名稱 *", 'required pattern=".*\\S.*" placeholder="例：鴨 to 蔥"')}
       ${field("jp", "日文名稱", 'lang="ja"')}
       <label>分類<select name="category">${categories.map((c) => option(c, c, d.category)).join("")}</select></label>
       ${field("area", "地區", 'list="wishAreas" placeholder="例：淺草"')}<datalist id="wishAreas">${[...new Set(areas.flat())].map((a) => option(a, a)).join("")}</datalist>
-      ${field("address", "地址")}${field("map", "地圖連結", 'type="url" placeholder="https://…"')}
+      <div class="wish-wide">${field("address", "地址")}</div>
       ${field("hours", "營業時間")}${field("closed", "公休日")}
       ${field("budget", "預算")}${field("menu", "想點的餐點或必買品")}
       ${field("source", "參考連結", 'type="url"')}
@@ -350,12 +361,18 @@ const wishlist = (() => {
         if (!next.name) throw Error("請填店名或景點名稱。");
         if ((next.map && !url(next.map)) || (next.source && !url(next.source)))
           throw Error("請使用 http 或 https 開頭的完整連結。");
+        next.mapPhoto = selectedPhoto();
+        next.fromOSM =
+          /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\//.test(
+            next.source,
+          );
         if (!store.user) {
           if (!store.enabled)
             throw Error("雲端收藏尚未啟用。這筆資料尚未儲存。");
           return store.login({ draft: next });
         }
         const file = form.get("photo");
+        if (file?.size) next.mapPhoto = null;
         resetFilters();
         tab = "places";
         await store.commit(
@@ -368,6 +385,10 @@ const wishlist = (() => {
         notify("已儲存到想去清單");
       },
     );
+    selectedPhoto = mapImport.attach($("#wishForm"), {
+      ...d,
+      uploaded: !!row?.photo_path,
+    });
   }
   function plan(row, today = false) {
     const d = row.details,

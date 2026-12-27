@@ -1,0 +1,3 @@
+# Public short-code redirect lookup, no database or account access.
+[functions.resolve-map-link]
+verify_jwt = false

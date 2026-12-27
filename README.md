@@ -53,6 +53,15 @@
 - 在有網路時開啟網站並確認同步完成，才可在同一裝置和瀏覽器離線查看。`sw.js` 只快取本站靜態檔，更新靜態檔時請調整快取版本。私人地點與已下載的上傳照片存於 IndexedDB。登出清除該帳號的離線副本。離線無法儲存、查即時路況或開外部地圖，外站餐點照片也可能無法顯示。請只在信任的裝置保留登入。
 - GitHub Pages 同一網域的不同專案共用瀏覽器儲存空間。請確保同來源網站都受信任。若要隔離，使用獨立網域並同步更新登入網址。
 
+### 貼上 Google Maps 地點
+
+在「我的收藏 → 新增地點」或編輯視窗貼入單一地點的分享網址。可在登入前預覽，選擇儲存時才需要 Google 帳號。保留原始連結供導航。多個候選地點需先選擇，若已有資料可按「改用查到的資料」替換，自己上傳的照片優先。出發前請再核對分店與假日營業時間。
+
+- `map-import.js` 支援 Google Maps 的 place、search、q、query 以及單一地點座標。只把地點釘選座標用於比對，不把地圖鏡頭中心當作店址。若分享的是路線、清單或只有編號的連結，請改貼含店名的地點網址。
+- `supabase/functions/resolve-map-link/index.ts` 處理 maps.app.goo.gl 和 goo.gl/maps。透過 [Supabase 函式管理介面](https://supabase.com/docs/guides/functions/quickstart-dashboard)部署為 `resolve-map-link`。此公開唯讀函式只接收短碼，不讀取收藏或憑證。只向固定網址查詢第一個轉址並驗證目的網域。更換網站網域時需更新允許的來源。
+- 採用免費資料來源。依序比對既有拉麵資料、[淺草寺](https://www.senso-ji.jp/visit/)、[明治神宮](https://www.meijijingu.or.jp/)、[豪德寺](https://www.gotokuji.jp/)、[淺草花屋敷](https://www.hanayashiki.net/info/)、[Yodobashi](https://www.yodobashi.com/ec/store/0018/)、[橫濱史努比](https://town.snoopy.co.jp/shoplist/shop04)等官網資料和 [© OpenStreetMap 貢獻者（ODbL）](https://www.openstreetmap.org/copyright)。開放地圖透過 [Overpass](https://overpass-api.de/) 與 [Photon](https://github.com/komoot/photon) 查詢，適合低頻個人使用。連結內容、開放資料覆蓋及服務狀況會影響結果。沒有使用 Google Places API 或擷取地圖網頁。
+- 店家或 Wikimedia Commons 外部照片保留出處與連結，授權詳見各圖片來源。匯入的照片需連線查看，若需離線保留照片，可上傳自己的照片。執行 `node tests/map-import.cjs` 檢查解析、分店比對、圖源及開放地圖欄位。
+
 ### 啟用 Supabase
 
 1. 在專用 Supabase 專案執行 [SQL 遷移](supabase/migrations/202612270001_tokyo_wishes.sql)。包含[資料列權限](https://supabase.com/docs/guides/database/postgres/row-level-security)及[私有照片儲存桶](https://supabase.com/docs/guides/storage/security/access-control)。使用既有專案前先確認沒有其他允許公開存取的 Storage 政策。
