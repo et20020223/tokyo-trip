@@ -1,0 +1,279 @@
+.wish-main,
+.wish-text,
+.wish-card,
+.wish-fields label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wish-heading,
+.wish-account,
+.wish-tabs,
+.wish-footer,
+.wish-tags,
+.wish-near > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wish-heading,
+.wish-near > div {
+  justify-content: space-between;
+}
+.wish-heading h2 {
+  font: bold 25px/1.5 var(--serif);
+}
+.wish-primary {
+  color: #fffefa;
+  background: var(--blue);
+  padding: 9px 17px;
+  border-radius: 10px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.wish-primary:hover {
+  background: #2c506e;
+  color: white;
+}
+.wish-primary:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.wish-account,
+.wish-hint,
+.wish-card small,
+#wishDialog p,
+.wish-near > div {
+  font-size: 14px;
+  color: var(--muted);
+}
+.wish-account,
+.wish-hint {
+  margin: 14px 0 0;
+}
+.wish-account button,
+.wish-hint button,
+.wish-near button {
+  min-height: 36px;
+  color: var(--blue);
+  font-weight: 600;
+}
+.wish-account span {
+  margin-right: auto;
+}
+.wish-hint,
+.wish-near {
+  padding: 12px 16px;
+  background: #f1ede3;
+  border-radius: 10px;
+}
+.wish-near > div {
+  margin-top: 8px;
+}
+.wish-tabs {
+  margin: 18px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 22px;
+}
+.wish-tabs button {
+  padding: 10px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.wish-tabs .selected {
+  border-color: var(--red);
+  color: var(--ink);
+}
+.wish-filters,
+.wish-fields {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, minmax(110px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.wish-filters :is(select, input),
+.wish-fields :is(select, input:not([type="checkbox"]), textarea) {
+  min-width: 0;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 8px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #d2d7d7;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 44px;
+}
+.wish-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+}
+#wishList .wish-card {
+  margin: 14px 0;
+}
+.wish-text {
+  flex: 1;
+}
+.wish-card h3 {
+  margin-top: 6px;
+}
+.wish-card p {
+  white-space: pre-wrap;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.wish-photo {
+  display: block;
+  width: 28%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.wish-tags {
+  font-size: 13px;
+  gap: 6px;
+}
+.wish-tags span,
+.wish-plan {
+  padding: 3px 9px;
+  background: #f3eee2;
+  border-radius: 6px;
+}
+.wish-plan {
+  background: #e5efea;
+  color: #235542;
+}
+.wish-remove,
+#wishError {
+  color: var(--red);
+}
+.wish-card button {
+  min-height: 38px;
+}
+#wishDialog {
+  width: min(640px, 94vw);
+}
+#wishForm {
+  padding: 0 24px;
+}
+#wishForm .wish-heading,
+.wish-footer {
+  position: sticky;
+  top: 0;
+  background: #fffefa;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+#wishForm .wish-heading h2 {
+  font-size: 21px;
+}
+.wish-footer {
+  top: auto;
+  bottom: 0;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.wish-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 14px;
+  gap: 12px;
+}
+.wish-wide {
+  grid-column: 1/-1;
+}
+.wish-fields input,
+.wish-fields select,
+.wish-fields textarea {
+  margin-top: 4px;
+}
+.wish-fields input[type="file"] {
+  font-size: 13px !important;
+}
+.wish-fields input[type="checkbox"] {
+  accent-color: var(--blue);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.wish-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+#wishError:not(:empty) {
+  position: sticky;
+  bottom: 77px;
+  background: #fff2ec;
+  padding: 8px;
+  z-index: 2;
+}
+#wishForm > p:not(:empty) {
+  margin: 16px 0;
+}
+@media (max-width: 1120px) {
+  .wish-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wish-filters input {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 650px) {
+  .wish-photo {
+    width: 100%;
+    aspect-ratio: 2/1;
+  }
+  .wish-card {
+    flex-direction: column;
+    gap: 9px;
+    padding: 14px;
+  }
+  .wish-tabs {
+    font-size: 15px;
+    gap: 16px;
+  }
+  .wish-heading h2 {
+    font-size: 22px;
+  }
+  .wish-primary {
+    font-size: 15px;
+    padding: 8px 12px;
+  }
+  #wishDialog {
+    width: 100%;
+  }
+  #wishForm {
+    padding: 0 16px;
+  }
+  .wish-filters {
+    gap: 5px;
+  }
+  .wish-filters select {
+    font-size: 14px;
+    padding: 6px 2px;
+  }
+  .wish-fields label:not(.wish-check) {
+    grid-column: 1/-1;
+  }
+  .wish-account {
+    gap: 6px 12px;
+  }
+  .wish-card h3 {
+    font-size: 18px;
+  }
+  .wish-text {
+    width: 100%;
+  }
+}

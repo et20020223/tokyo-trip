@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
+    <meta name="referrer" content="strict-origin" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#faf8f2" />
     <title>東京冬旅｜六天五夜跨年手帖</title>
@@ -17,20 +18,25 @@
       type="font/ttf"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=10" />
-    <script defer src="art.js?v=10"></script>
-    <script defer src="trip.js?v=10"></script>
-    <link rel="stylesheet" href="ramen.css?v=10" />
-    <script defer src="ramen-shops.js?v=10"></script>
-    <script defer src="ramen-photos.js?v=10"></script>
-    <script defer src="ramen.js?v=10"></script>
-    <link rel="stylesheet" href="timetable.css?v=10" />
-    <script defer src="departures.js?v=10"></script>
-    <script defer src="timetable.js?v=10"></script>
-    <link rel="stylesheet" href="rail.css?v=10" />
-    <script defer src="rolling-stock.js?v=10"></script>
-    <script defer src="rail-live.js?v=11"></script>
-    <script defer src="app.js?v=10"></script>
+    <link rel="stylesheet" href="style.css?v=12" />
+    <script defer src="art.js?v=12"></script>
+    <script defer src="trip.js?v=12"></script>
+    <link rel="stylesheet" href="ramen.css?v=12" />
+    <script defer src="ramen-shops.js?v=12"></script>
+    <script defer src="ramen-photos.js?v=12"></script>
+    <script defer src="ramen.js?v=12"></script>
+    <link rel="stylesheet" href="timetable.css?v=12" />
+    <script defer src="departures.js?v=12"></script>
+    <script defer src="timetable.js?v=12"></script>
+    <link rel="stylesheet" href="rail.css?v=12" />
+    <script defer src="rolling-stock.js?v=12"></script>
+    <script defer src="rail-live.js?v=12"></script>
+    <link rel="stylesheet" href="wishlist.css?v=12" />
+    <script defer src="vendor/supabase.js?v=12"></script>
+    <script defer src="supabase-config.js?v=12"></script>
+    <script defer src="wish-store.js?v=12"></script>
+    <script defer src="wishlist.js?v=12"></script>
+    <script defer src="app.js?v=12"></script>
   </head>
   <body>
     <header>
@@ -55,6 +61,7 @@
     <main class="wrap" id="main"></main>
     <dialog aria-labelledby="routeTitle"><div id="guide"></div></dialog>
     <dialog id="trainZoom" aria-labelledby="stockTitle"></dialog>
+    <dialog id="wishDialog" aria-labelledby="wishTitle"></dialog>
     <div id="toast" role="status"></div>
     <footer class="wrap">
       <span>東京冬旅　·　2026 – 2027</span

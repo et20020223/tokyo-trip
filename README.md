@@ -40,6 +40,22 @@
 - `trip.js` 管理景點、車站、線色、圖解和出處。步行用虛線，鐵路按路線標誌配色，N’EX 採特急品牌紅。
 - `ramen.js`、`ramen.css`、`ramen-photos.js`、`ramen-shops.js` 提供六店的中日菜單、交通、餐券機步驟和日文小抄。照片連回原作者，機台標記按原圖百分比定位。上選鴨汁沾麵使用淺草店菜單實拍。更換照片時請同步核對分店、餐名、來源及框選區域。菜單中的機台或菜單翻拍另標示，部分照片為過往版本。外部圖片載入失敗可開啟圖源。各店數量分別暫存在目前分頁，沒有送單功能。更新時請核對[店家公告](https://www.kamotonegi.com/news/)和[菜單](https://tabelog.com/tokyo/A1311/A131102/13313487/dtlmenu/)，未核實的價格保留 null。
 - [鴨 to 蔥](https://et20020223.github.io/tokyo-trip/#ramen)、[入鹿 TOKYO](https://et20020223.github.io/tokyo-trip/#ramen-iruca)、[AFURI](https://et20020223.github.io/tokyo-trip/#ramen-afuri)、[鳳仙花](https://et20020223.github.io/tokyo-trip/#ramen-hosenka)、[金色不如歸](https://et20020223.github.io/tokyo-trip/#ramen-konjiki)、[柴崎亭](https://et20020223.github.io/tokyo-trip/#ramen-shibasaki) 都有獨立網址及收藏。
-- `app.js` 管理導航、時間軸、搭車攻略與收藏。收藏只存在目前瀏覽器的 localStorage。
+- `app.js` 管理導航、時間軸、搭車攻略與收藏入口。
 - `art.js`、`fuji.svg` 和 `style.css` 提供圖示及版面。封面、行程與交通圖皆為 AI 示意，不能用於核對現場標誌、票價或車次。
 - 標題使用 [Yuji Boku](https://github.com/Kinutafontfactory/Yuji) 字型子集，授權見 [OFL.txt](OFL.txt)。
+
+## 我的收藏
+
+[想去清單與已收藏行程](https://et20020223.github.io/tokyo-trip/#saved)以 Google 帳號區分。所有公開行程和攻略都可直接看。啟用後，點書籤或儲存新地點才會要求登入。第一次登入可選是否把這台裝置先前的 `tokyo:saved` 書籤匯入該帳號。
+
+- `wishlist.js` 管理地點、照片、篩選及每日安排。每個地點可排入一天，改日期可移動，移出行程仍保留收藏。不改原訂班次。早上、上午、白天、中午、下午、返程、傍晚、晚餐、晚上依序以 08、10、11、12、14、17、17、18、19 點作為排序參考。地區相符時，未安排的想去地點會出現在當天行程下方。
+- `wish-store.js` 在登入、回到分頁、恢復連線、儲存後與前景每分鐘重新同步。更新和刪除會先比對版本，若其他裝置已存檔可重新同步再編輯。
+- 在有網路時開啟網站並確認同步完成，才可在同一裝置和瀏覽器離線查看。`sw.js` 只快取本站靜態檔，更新靜態檔時請調整快取版本。私人地點與已下載的上傳照片存於 IndexedDB。登出清除該帳號的離線副本。離線無法儲存、查即時路況或開外部地圖，外站餐點照片也可能無法顯示。請只在信任的裝置保留登入。
+- GitHub Pages 同一網域的不同專案共用瀏覽器儲存空間。請確保同來源網站都受信任。若要隔離，使用獨立網域並同步更新登入網址。
+
+### 啟用 Supabase
+
+1. 在專用 Supabase 專案執行 [SQL 遷移](supabase/migrations/202612270001_tokyo_wishes.sql)。包含[資料列權限](https://supabase.com/docs/guides/database/postgres/row-level-security)及[私有照片儲存桶](https://supabase.com/docs/guides/storage/security/access-control)。使用既有專案前先確認沒有其他允許公開存取的 Storage 政策。
+2. 在 Supabase Authentication 的 URL Configuration 設定 Site URL 及 Redirect URLs 為 `https://et20020223.github.io/tokyo-trip/`。在 Google Auth Platform 建立 Web 用戶端，JavaScript 來源用 `https://et20020223.github.io`，重新導向 URI 使用 Supabase Google provider 顯示的 `https://<project-ref>.supabase.co/auth/v1/callback`。把用戶端 ID 和密鑰填在 Supabase 後台，啟用 [Google 登入](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)。若 OAuth 應用程式仍在測試中，須加入實際旅客的測試帳號。
+3. 在 `supabase-config.js` 只填專案 URL 與[可公開的 publishable key](https://supabase.com/docs/guides/api/api-keys)。請勿把 Google 用戶端密鑰、service_role 或資料庫密碼放進網站。設定留白時訪客可正常瀏覽，收藏不寫入。前端使用 `@supabase/supabase-js` 2.121.0 的 UMD 檔案與 [MIT 授權](vendor/supabase.LICENSE.txt)，登入採 [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow)。
+4. 本機測試資料隔離可安裝 `npm install --no-save --package-lock=false @electric-sql/pglite@0.6.4`，執行 `node tests/wishlist-rls.mjs`。測試在記憶體建立替代的 auth、storage 結構並套用同一份遷移。正式啟用後，請再用兩個瀏覽器檢查 Google 回跳、同步、私人照片及離線重開。

@@ -14,10 +14,7 @@ let current = 0,
   view = "day",
   activeRoute,
   timer;
-let saved = new Set();
-try {
-  saved = new Set(JSON.parse(localStorage.getItem("tokyo:saved") || "[]"));
-} catch {}
+let saved = wishlist.keys();
 const ext = (href, label, cls = "") =>
   `<a class="${cls}" href="${href}" target="_blank" rel="noopener noreferrer">${label}${icon("up", 15)}</a>`;
 const official = (k) => ext(sources[k][1], sources[k][0]);
@@ -75,9 +72,10 @@ function sidebar() {
 }
 function itinerary() {
   const [, , , heading, items, keys] = days[current];
-  const stops = items
-    .filter((item) => item[4] !== "桃園國際機場")
-    .map((x) => x[4])
+  const timeline = wishlist.timeline(current, items);
+  const stops = timeline
+    .map((entry) => entry.location)
+    .filter((q) => q !== "桃園國際機場")
     .filter(Boolean)
     .filter((x, i, arr) => i === arr.indexOf(x));
   if (current > 0 && current < 5) stops.unshift(hotel);
@@ -88,7 +86,8 @@ function itinerary() {
   return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
  ${railLive.day(current)}
  ${timetableLink(current)}
- <ol>${items.map((_, i) => item(current, i)).join("")}</ol>
+ <ol>${timeline.map((entry) => entry.html).join("")}</ol>
+ ${wishlist.nearby(current)}
  <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
 }
 function transport() {
@@ -120,23 +119,8 @@ function travelInfo() {
     )
     .join("")}${stay()}</div>`;
 }
-function favorites() {
-  let html = "";
-  days.forEach(([date, , name, , items], d) => {
-    const cards = items
-      .map((_, i) => (saved.has(d + "-" + i) ? item(d, i) : ""))
-      .join("");
-    if (cards)
-      html += `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`;
-  });
-  for (const shop of shopList) {
-    const key = shopLink(shop);
-    if (saved.has(key))
-      html += `<div class="dayheading"><a href="#${key}">${icon("bowl")}${shop.area}・${shop.name} ${icon("right")}</a></div>`;
-  }
-  return `<div class="columns"><section><div class="dayheading"><h2>我的收藏</h2></div>${html || '<div class="empty">' + icon("bookmark", 35) + '<h3>還沒有收藏的行程</h3><p>點行程右上角的書籤，就能在這台裝置上快速找到它。</p><a href="#day-1">回到每日行程 →</a></div>'}</section>${sidebar()}</div>`;
-}
 function render() {
+  if ($("#wishDialog").open) $("#wishDialog").close();
   if ($("#trainZoom").open) $("#trainZoom").close();
   if (dialog.open) dialog.close();
   const hash = location.hash.slice(1);
@@ -173,7 +157,7 @@ function render() {
     rail: timetable ? () => timetablePage(hash) : transport,
     ramen: () => ramenPage(ramen),
     info: travelInfo,
-    saved: favorites,
+    saved: wishlist.page,
   }[view]();
   if (timetable) initTimetable();
   railLive.refresh();
@@ -363,20 +347,7 @@ document.addEventListener("click", async (e) => {
   }
   if (data.variant !== undefined) openGuide(activeRoute, +data.variant);
   if ("close" in data) dialog.close();
-  if (data.save) {
-    const k = data.save,
-      add = !saved.has(k);
-    if (add) saved.add(k);
-    else saved.delete(k);
-    el.setAttribute("aria-pressed", add);
-    try {
-      localStorage.setItem("tokyo:saved", JSON.stringify([...saved]));
-      notify(add ? "已加入我的收藏" : "已移除收藏");
-    } catch {
-      notify("僅本次瀏覽保留變更");
-    }
-    if (view === "saved") main.innerHTML = favorites();
-  }
+  if (data.save) wishlist.toggle(data.save);
   if ("copy" in data) {
     const line = el.previousElementSibling;
     try {
@@ -413,6 +384,7 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 render();
+wishlist.start();
 
 const tokyoClock = new Intl.DateTimeFormat("zh-TW", {
   timeZone: "Asia/Tokyo",
