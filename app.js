@@ -50,10 +50,36 @@ function flights(back = false) {
  <div class="flight"><div><b>${codes[0]}</b>${codes[1]}</div><span>${icon("plane", 25)}</span><div><b>${codes[2]}</b>${codes[3]}</div></div>
  <div class="ticketFoot">${icon("clock", 16)}${back ? "15:40 起飛　·　18:45 抵台" : "06:50 抵達成田機場"}</div></div>`;
 }
+const stayCopies = {
+  address: ["複製日文地址", lodging.addressJP],
+  name: ["複製日文飯店名稱", lodging.japanese],
+  full: [
+    "複製完整住宿資訊",
+    [
+      lodging.japanese,
+      "〒" + lodging.postal,
+      lodging.addressJP,
+      "TEL " + lodging.phone,
+    ].join("\n"),
+  ],
+};
 function stay() {
   return `<section class="side stay"><h3>${icon("bed", 22)}住宿資訊</h3>
- <div class="stayinfo">${pic(17)}<div><strong>${lodging.name}</strong><p>12/31 入住　·　1/5 退房</p></div></div>
- <p lang="ja">${lodging.japanese}</p><p>${lodging.address}</p>
+ <div class="stayinfo">${pic(17)}<div><strong>${lodging.name}</strong><p>12/31 入住 · 1/5 退房</p></div></div>
+ <div class="stay-contact" lang="ja">
+ <strong>${lodging.japanese}</strong>
+ <p class="stay-address"><span>〒${lodging.postal}</span> <span>${lodging.addressJP}</span></p>
+ <p>TEL　<a href="tel:${lodging.phone}">${lodging.phone}</a></p>
+ </div>
+ <div class="stay-copy" role="group" aria-label="複製住宿資料">${Object.entries(
+   stayCopies,
+ )
+   .map(
+     ([key, [label]]) =>
+       `<button type="button" data-copy="${key}">${icon("copy", 16)}${label}</button>`,
+   )
+   .join("")}</div>
+ <label class="stay-manual" hidden>請長按下方文字複製<textarea lang="ja" rows="4" readonly></textarea></label>
  <p>${lodging.subway}・${lodging.walk}<br>${lodging.jr}・${lodging.walk}</p>
  <div class="actions">${mapLink(hotel, "飯店地圖")}${official("apa")}</div></section>`;
 }
@@ -352,25 +378,63 @@ document.addEventListener("click", async (e) => {
   if (data.variant !== undefined) openGuide(activeRoute, +data.variant);
   if ("close" in data) dialog.close();
   if (data.save) wishlist.toggle(data.save);
-  if ("copy" in data) {
-    const line = el.previousElementSibling;
-    try {
-      await navigator.clipboard.writeText(line.textContent);
-    } catch {
+  if ("copy" in data) await copyText(el);
+});
+
+const copyTimers = new WeakMap();
+async function copyText(button) {
+  const entry = stayCopies[button.dataset.copy];
+  const manual = button.closest(".stay")?.querySelector(".stay-manual");
+  const line = button.previousElementSibling;
+  const value = entry ? entry[1] : line.textContent;
+  const label = entry ? entry[0] : "複製";
+  clearTimeout(copyTimers.get(button));
+  button.innerHTML = icon("copy", 16) + label;
+  if (manual) manual.hidden = true;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    // Keep the selection inside the active sheet on older Safari.
+    if (!button.isConnected) return;
+    if (manual) {
+      const field = manual.querySelector("textarea");
+      field.value = value;
+      manual.hidden = false;
+      field.focus({ preventScroll: true });
+      field.select();
+      field.setSelectionRange(0, value.length);
+    } else {
       const range = document.createRange();
       range.selectNodeContents(line);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
-      if (!document.execCommand("copy")) {
-        el.textContent = "請手動複製";
-        return;
-      }
-      getSelection().removeAllRanges();
     }
-    el.innerHTML = icon("check", 16) + "已複製";
-    setTimeout(() => (el.innerHTML = icon("copy", 16) + "複製"), 2000);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {}
+    if (!copied) {
+      if (manual) {
+        manual.scrollIntoView({ block: "nearest" });
+        notify("請長按選取的文字複製");
+      } else button.textContent = "請手動複製";
+      return;
+    }
+    if (manual) {
+      manual.hidden = true;
+      button.focus({ preventScroll: true });
+    }
+    getSelection().removeAllRanges();
   }
-});
+  button.innerHTML = icon("check", 16) + "已複製";
+  if (entry) notify("已" + label);
+  copyTimers.set(
+    button,
+    setTimeout(() => {
+      button.innerHTML = icon("copy", 16) + label;
+    }, 1800),
+  );
+}
 dialog.addEventListener("close", () => {
   if (
     !dialog.open &&

@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "東京旅帖",
+  "short_name": "東京旅帖",
+  "lang": "zh-Hant",
+  "description": "東京六日行程、搭車時刻、拉麵攻略、航班住宿與收藏地圖",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#fffdf8",
+  "icons": [
+    {
+      "src": "assets/icons/tokyo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/tokyo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/tokyo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

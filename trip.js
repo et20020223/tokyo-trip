@@ -3,11 +3,14 @@ const lodging = {
   name: "APA 淺草橋站前",
   japanese: "アパホテル〈浅草橋駅前〉",
   address: "東京都台東區淺草橋 1-27-9",
+  addressJP: "東京都台東区浅草橋1-27-9",
+  postal: "111-0053",
+  phone: "0570-026-811",
   subway: "都營淺草橋站 A3 出口",
   jr: "JR 淺草橋站東口",
   walk: "步行約 2 分鐘",
 };
-const hotel = lodging.japanese + " 東京都台東区浅草橋1-27-9",
+const hotel = lodging.japanese + " " + lodging.addressJP,
   airport = "成田空港 第1ターミナル",
   t2 = "成田空港 第2ターミナル";
 const snoopy = "スヌーピータウンショップ 横浜みなとみらい店",

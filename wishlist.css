@@ -75,7 +75,7 @@
   border-bottom: 1px solid var(--line);
   gap: 22px;
 }
-.wish-tabs :is(button,a) {
+.wish-tabs :is(button, a) {
   padding: 10px 0;
   border-bottom: 3px solid transparent;
   color: var(--muted);
@@ -253,6 +253,12 @@
   }
   #wishDialog {
     width: 100%;
+  }
+  .wish-footer {
+    padding-bottom: calc(16px + var(--safe-bottom));
+  }
+  #wishError:not(:empty) {
+    bottom: calc(77px + var(--safe-bottom));
   }
   #wishForm {
     padding: 0 16px;

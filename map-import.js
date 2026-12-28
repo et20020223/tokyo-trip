@@ -259,7 +259,7 @@ const mapImport = (() => {
       lodging.japanese,
       lodging.name,
       "淺草橋",
-      "東京都台東区浅草橋1-27-9",
+      lodging.addressJP,
       "",
       sources.apa[1],
       ["APA Hotel Asakusabashi Ekimae", "APA Hotel Asakusabashi Station"],

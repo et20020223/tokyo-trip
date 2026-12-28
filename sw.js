@@ -1,11 +1,15 @@
 // Only static files from this project belong here. Never cache auth or API calls.
 const namePrefix = "tokyo-trip-shell-";
-const version = namePrefix + "16";
+const version = namePrefix + "17";
 const shell = [
   "index.html",
   "privacy.html",
   "title.ttf",
   "fuji.svg",
+  "apple-touch-icon.png",
+  "manifest.webmanifest",
+  "assets/icons/tokyo-192.png",
+  "assets/icons/tokyo-512.png",
   "places.jpg",
   "trains.jpg",
   "tokyo.jpg",

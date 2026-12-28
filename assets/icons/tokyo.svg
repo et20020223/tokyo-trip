@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>東京旅帖・富士初日</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fff7e3"/>
+      <stop offset="1" stop-color="#ffdbac"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#d6372e"/>
+      <stop offset="1" stop-color="#f26539"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h512v512H0z"/>
+  <circle cx="334" cy="189" r="112" fill="url(#sun)"/>
+  <path fill="none" stroke="#fffaf0" stroke-linecap="round" stroke-width="15" d="M-12 180h151m-83-23h124m223 85h128m-162 23h77"/>
+  <path fill="#173853" d="M0 349Q141 280 193 165l18 2 15-6 16 4 24-1Q340 287 512 350v162H0Z"/>
+  <path fill="#245678" d="M0 349Q141 280 193 165l18 2 15-6-39 97-44 44 26-44-79 66-90 38Z"/>
+  <path fill="#fffdf4" d="M119 269q48-48 74-104l18 2 15-6 16 4 24-1q34 56 89 101l-69-39 12 37-47-55-13 37-20-26-43 63 11-54Z"/>
+  <path fill="#173853" d="M0 349q67-19 124-13 108 20 180 4 101-20 208 10v162H0Z"/>
+  <path fill="none" stroke="#fff1d5" stroke-linecap="round" stroke-width="15" d="M-16 373q82-28 199-6t198-1q77-14 147 6"/>
+  <path fill="none" stroke="#78a3ad" stroke-linecap="round" stroke-width="12" d="M80 406q28-5 84 4t104 8m48-3q47-9 92-11"/>
+</svg>
