@@ -109,6 +109,19 @@ assert.equal(
   m.cleanAddress("Building " + shopName, shopName),
   "Building " + shopName,
 );
+assert.deepEqual(
+  deep(m.coordinates("35.66115, 139.70171")),
+  [35.66115, 139.70171],
+);
+assert.equal(m.coordinates("35.66115, 299"), null);
+assert.deepEqual(
+  deep(m.parse(mapsQuery("loc:35.66115,139.70171")).coords),
+  [35.66115, 139.70171],
+);
+assert.equal(
+  m.parse("https://www.google.com/maps?ll=35.66,139.7").coords,
+  null,
+);
 for (const bad of [
   "javascript:alert(1)",
   "https://maps.app.goo.gl.example.org/aaa",

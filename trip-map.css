@@ -199,6 +199,54 @@
   margin: 8px 0 0;
   gap: 6px 12px;
 }
+#pinPanel .geo-pin-input,
+.pin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#pinPanel .geo-pin-input {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.geo-pin-input input {
+  flex: 1 1 210px;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+.geo-pin-input button,
+#pinPanel .actions > * {
+  min-height: 38px;
+}
+#pinPanel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pin-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  font-size: 13px;
+  row-gap: 0;
+}
+@media (max-width: 520px) {
+  .pin-row:has(.pin-actions) {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding-bottom: 4px;
+  }
+  .pin-row:has(.pin-actions) .pin-focus {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+  .pin-actions a {
+    min-height: 38px;
+  }
+}
 .geo-results {
   font-size: 14px;
 }

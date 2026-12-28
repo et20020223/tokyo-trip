@@ -191,7 +191,7 @@ const wishlist = (() => {
       ${address ? `<p class="wish-address">${icon("pin", 16)}<span>${esc(address)}</span></p>` : ""}
       ${details.map((line) => `<p>${esc(line)}</p>`).join("")}
       <div class="actions">${store.user ? action("plan", plan ? "調整行程" : "加入每日行程", id, "go") : ""}
-      ${ext(map, icon("pin", 15) + "地圖")}${shops.has(id) ? `<a href="#${id}">拉麵攻略</a>` : ""}
+      ${ext(map, icon("pin", 15) + "Google Maps")}${shops.has(id) ? `<a href="#${id}">拉麵攻略</a>` : ""}
       ${url(d.source) ? ext(url(d.source), d.fromOSM ? "© OpenStreetMap 貢獻者" : "來源") : ""}
       ${imported ? ext(esc(imported[1]), "照片 · " + esc(imported[2])) : ""}
       ${store.user ? action("edit", "編輯", id) + action("visit", d.visited ? "改為想去" : "標記已去", id) + (inDay ? "" : action("remove", "移除", id, "wish-remove")) : ""}</div>

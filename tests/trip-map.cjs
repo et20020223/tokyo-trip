@@ -86,6 +86,15 @@ assert.match(savedStop("0-3").name, /雷門/);
 assert.match(savedStop("0-4").name, /跨年/);
 assert.equal(savedStop("0-5").time, "15:00～16:00");
 assert.deepEqual(savedStop("0-5").point, savedStop("0-1").point);
+add("jump", { name: "RofJ BY JUMP SHOP SHIBUYA" });
+const jump = geo.entries().find((place) => place.id === "jump");
+assert.deepEqual(Array.from(jump.point), [35.6611547, 139.7017118]);
+assert.match(jump.building.label, /南棟參考位置/);
+assert.equal(pt({ name: "JUMP SHOP" }), null);
+assert.deepEqual(
+  pt({ name: jump.name, point: [35.661, 139.701] }),
+  [35.661, 139.701],
+);
 console.log(
   "All six trip days, saved pins, corrected coordinates, nearby filters and additional itinerary stops passed.",
 );

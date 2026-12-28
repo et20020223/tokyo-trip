@@ -73,6 +73,36 @@ function createTripMap({
   function key(row) {
     return JSON.stringify([row.id, row.details.map, row.details.source]);
   }
+  // Mall location from OSM node 13012902081. The shop listing confirms the South building, 2F.
+  const jumpShop = {
+    point: [35.6611547, 139.7017118],
+    label: "MIYASHITA PARK South 2F · 南棟參考位置",
+    source:
+      "https://mitsui-shopping-park.com/urban/miyashita/store/3321255.html",
+  };
+  function buildingLocation(d) {
+    return [d.name, d.jp].some((name) =>
+      ["rofjbyjumpshopshibuya", "rofjbyjumpshoppopupshopinshibuya"].includes(
+        norm(name),
+      ),
+    )
+      ? jumpShop
+      : null;
+  }
+  function googleMap(x) {
+    const d = x.row?.details;
+    const saved = d?.map?.trim();
+    const link =
+      saved && /^https?:\/\//i.test(saved) && mapImport.parse(saved)
+        ? esc(new URL(saved).href)
+        : "https://www.google.com/maps/search/?api=1&query=" +
+          encodeURIComponent(
+            [d?.jp || x.name, d?.address || x.location || d?.area]
+              .filter(Boolean)
+              .join(" "),
+          );
+    return ext(link, icon("pin", 15) + "Google Maps");
+  }
   function point(row) {
     const d = row.details;
     if (valid(d.point)) return d.point;
@@ -86,7 +116,7 @@ function createTripMap({
         .find((x) => !x.confirm || x.address === d.address);
       if (valid(guide?.point)) return guide.point;
     }
-    return null;
+    return buildingLocation(d)?.point || null;
   }
   // Start the pin editor near the selected district. Never save this fallback automatically.
   function districtCenter(area) {
@@ -133,10 +163,13 @@ function createTripMap({
         return stop(d, i, row);
       }
       const d = planned(a) ? a.plan.day : null;
+      const location = point(row);
+      const building = buildingLocation(a);
       return {
         id,
         name: a.name,
-        point: point(row),
+        point: location,
+        building: location === building?.point ? building : null,
         row,
         d,
         time: d === null ? "" : a.plan.time,
@@ -349,15 +382,13 @@ function createTripMap({
         : "";
     function detail(x) {
       const d = x.row?.details;
-      const nav = x.near
-        ? walk(x)
-        : ext(
-            "https://www.google.com/maps/search/?api=1&query=" +
-              x.point.join(","),
-            icon("pin", 15) + "地圖",
-          );
+      const nav = googleMap(x) + (x.near ? walk(x) : "");
+      const building = x.building
+        ? ext(x.building.source, esc(x.building.label))
+        : "";
       return `<div class="pin-details"><b>${esc(x.name)}</b><small>${status(x)}</small>
       ${d?.address ? `<small>${esc(d.address)}</small>` : ""}${d?.hours ? `<small>${esc(d.hours)}</small>` : ""}
+      ${building ? `<small>${building}</small>` : ""}
       <div class="actions">${nav}${
         x.kind === "stop"
           ? `<a href="#day-${x.d + 1}">當日行程</a>`
@@ -445,7 +476,7 @@ function createTripMap({
       const mark = `<i class="dot-${x.kind}"></i>`;
       const title = `${mark}<span><b>${esc(x.name)}</b><small>${status(x)}</small></span>`;
       return `<div class="pin-row">${x.point ? button("focus", title, x.id, "pin-focus") : `<div class="pin-focus">${title}</div>`}
-      ${!x.point ? adjust(x) : x.near && store.user ? action("today", "排進今天", x.id, "go") : `<span class="pin-more" aria-hidden="true">${icon("right", 17)}</span>`}</div>`;
+      ${!x.point ? `<div class="pin-actions">${googleMap(x)}${adjust(x)}</div>` : x.near && store.user ? action("today", "排進今天", x.id, "go") : `<span class="pin-more" aria-hidden="true">${icon("right", 17)}</span>`}</div>`;
     }
     function refresh() {
       const all = entries();
@@ -476,7 +507,9 @@ function createTripMap({
           ? heading("當日行程", base.length) + base.map(item).join("")
           : "") +
         (missing.length
-          ? heading("待定位", missing.length) + missing.map(item).join("")
+          ? heading("待定位", missing.length) +
+            "<p>這些收藏缺少座標。點「補上位置」可從 Google Maps 帶入位置，或在地圖上標記。</p>" +
+            missing.map(item).join("")
           : "") +
         (onlineOnly.length
           ? heading("無實體地點", onlineOnly.length) +
@@ -508,8 +541,13 @@ function createTripMap({
         { animate: false },
       );
       panel.innerHTML = `<b>定位「${esc(x.name)}」</b><p>點一下地圖或拖曳，讓十字對準店家或景點。</p>
-        <div class="actions">${button("save", "儲存位置", x.id, "go")}${button("find", "搜尋店名與地址", x.id)}${button("cancel", "取消", x.id)}</div>
+        <div class="geo-pin-input">
+          <input id="pinInput" type="text" aria-label="Google Maps 連結或座標" placeholder="貼上 Google Maps 連結或座標">
+          ${button("from-map", "帶入座標", x.id, "go")}
+        </div>
+        <div class="actions">${button("save", "儲存位置", x.id, "go")}${googleMap(x)}${button("find", "搜尋店名與地址", x.id)}${button("cancel", "取消", x.id)}</div>
         <div class="geo-results" role="status"></div>`;
+      get('[data-geo="save"]').disabled = !x.point;
       centerFrame();
     }
     function cancel() {
@@ -526,10 +564,13 @@ function createTripMap({
         d = editing.row.details;
       el.textContent = "正在查詢 OpenStreetMap…";
       try {
-        const found = await mapImport.geocode({
-          name: d.jp || d.name,
+        const name = d.jp || d.name;
+        let found = await mapImport.geocode({
+          name,
           address: d.address || d.area,
         });
+        if (!found.length && (d.address || d.area))
+          found = await mapImport.geocode({ name });
         if (current !== lookup || generation !== token) return;
         options = found.filter((x) => valid(x.point));
         el.innerHTML = options.length
@@ -549,11 +590,38 @@ function createTripMap({
           el.textContent = "暫時無法查詢，請直接移動地圖定位。";
       }
     }
+    async function fromMap() {
+      const current = ++lookup;
+      const value = get("#pinInput").value.trim();
+      const output = get(".geo-results");
+      output.textContent = "正在讀取座標…";
+      try {
+        const point =
+          mapImport.coordinates(value) ||
+          (await mapImport.resolve(value)).coords;
+        if (current !== lookup || generation !== token) return;
+        if (!valid(point)) throw Error();
+        map.setView(point, 18, { animate: false });
+        get('[data-geo="save"]').disabled = false;
+        output.textContent = "已帶入座標。確認十字位置後，按「儲存位置」。";
+      } catch {
+        if (current !== lookup || generation !== token) return;
+        output.textContent =
+          "這個連結沒有可用的座標。可在 Google Maps 長按地點釘選，複製經緯度貼上，或拖曳本站地圖定位。";
+      }
+    }
+    function enableSave() {
+      if (editing) get('[data-geo="save"]').disabled = false;
+    }
+    map?.on("dragend", enableSave);
     map?.on("zoomend", () => {
       if (!editing) drawPins();
     });
     map?.on("click", (e) => {
-      if (editing) map.panTo(e.latlng, { animate: false });
+      if (editing) {
+        map.panTo(e.latlng, { animate: false });
+        enableSave();
+      }
     });
     get("#fitPins").onclick = () => fit();
     get("#mapDay").onchange = (e) => {
@@ -580,8 +648,10 @@ function createTripMap({
       else if (editing) {
         if (geo === "cancel") cancel();
         if (geo === "find") find();
+        if (geo === "from-map") fromMap();
         if (geo === "candidate" && options[key]) {
           map.setView(options[key].point, 18, { animate: false });
+          enableSave();
           centerFrame();
         }
         if (geo === "save" && store.user) {

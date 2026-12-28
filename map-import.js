@@ -115,6 +115,17 @@ const mapImport = (() => {
       address: useTitle ? oldTitle : address,
     };
   }
+  function coordinates(text) {
+    const pair = text
+      .trim()
+      .normalize("NFKC")
+      .match(
+        /^(?:loc:\s*)?(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)(?:\s*\(([^)]+)\))?$/i,
+      );
+    if (!pair || Math.abs(+pair[1]) > 90 || Math.abs(+pair[2]) > 180)
+      return null;
+    return pair;
+  }
   function parse(value) {
     const text = value
       .trim()
@@ -165,9 +176,7 @@ const mapImport = (() => {
       params.get("q") ||
       decode(part?.[1] || "")
     ).trim();
-    const coordinate = label.match(
-      /^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)(?:\s*\(([^)]+)\))?$/,
-    );
+    const coordinate = coordinates(label);
     const pin =
       decode(url.href).match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/) || coordinate;
     if (coordinate) label = coordinate[3] || "";
@@ -1050,6 +1059,14 @@ const mapImport = (() => {
     return () => ({ mapPhoto: photo, point });
   }
   async function savedPoint(d) {
+    const map = parse(d.map || "");
+    const point = map?.short
+      ? await resolve(d.map).then(
+          (x) => x.coords,
+          () => null,
+        )
+      : map?.coords;
+    if (point) return point;
     const source =
       /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\/(\d{1,14})$/.exec(
         d.source || "",
@@ -1059,7 +1076,6 @@ const mapImport = (() => {
       const pt = o?.center || o;
       if (pt) return [pt.lat, pt.lon];
     }
-    if (parse(d.map || "")?.short) return (await resolve(d.map)).coords;
     return null;
   }
   return {
@@ -1076,6 +1092,10 @@ const mapImport = (() => {
     hours,
     distance,
     savedPoint,
+    coordinates(text) {
+      const pair = coordinates(text);
+      return pair ? [+pair[1], +pair[2]] : null;
+    },
     norm,
     geocode,
   };
