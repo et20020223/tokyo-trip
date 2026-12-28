@@ -202,11 +202,10 @@ assert.ok(
     });
     return { ok: true, json: async () => ({ url: trip }) };
   };
-  const place = await m.resolve(
-    "https://maps.app.goo.gl/abc123?secret=discard",
-  );
-  const [result] = await m.search(place);
-  assert.equal(result.area, "淺草");
+  const point = await m.savedPoint({
+    map: "https://maps.app.goo.gl/abc123?secret=discard",
+  });
+  assert.deepEqual(deep(point), [35.7147651, 139.7966553]);
   assert.equal(calls, 1);
   console.log(
     "Maps parser, resolver, branch matching, photo sources and OSM passed",

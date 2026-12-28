@@ -391,19 +391,13 @@ const wishlist = (() => {
             address: savedDetails.address || savedDetails.name,
           }
         : savedDetails);
-    let selection;
     const field = (key, label, attrs = "") =>
       `<label>${label}<input name="${key}" value="${esc(d[key])}" maxlength="${key === "name" ? 120 : 500}" ${attrs}></label>`;
     const check = (key, label) =>
       `<label class="wish-check"><input type="checkbox" name="${key}" ${d[key] ? "checked" : ""}>${label}</label>`;
     show(
       row ? "編輯地點" : "新增地點",
-      `${store.enabled ? "" : '<p class="wish-hint">現在可預覽欄位。雲端尚未啟用，填寫內容無法儲存。</p>'}<section class="map-box">
-      <label for="wishMap">${icon("pin", 17)} 從 Google Maps 帶入</label>
-      <div class="map-entry"><input type="url" name="map" id="wishMap" value="${esc(d.map)}" maxlength="8192" placeholder="貼上地點分享連結" autocomplete="off" autocapitalize="none"><button class="map-fetch go" type="button">帶入資料</button></div>
-      <div class="map-result"><div class="map-status" role="status"></div><div class="map-options"></div><div class="map-preview"></div></div>
-      <small>貼上後自動比對旅帖和 <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap 貢獻者</a>的資料。照片依來源提供。</small>
-      </section><div class="wish-fields">
+      `${store.enabled ? "" : '<p class="wish-hint">現在可預覽欄位。雲端尚未啟用，填寫內容無法儲存。</p>'}<div class="wish-fields">
       ${field("name", "店名或景點名稱 *", 'required pattern=".*\\S.*" placeholder="例：鴨 to 蔥"')}
       ${field("jp", "日文名稱", 'lang="ja"')}
       <label>分類<select name="category">${categories.map((c) => option(c, c, d.category)).join("")}</select></label>
@@ -414,7 +408,7 @@ const wishlist = (() => {
       ${field("source", "參考連結", 'type="url"')}
       ${store.user ? '<label>照片（JPG、PNG、WebP，3 MB 內）<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>' : ""}
       <label class="wish-wide">筆記<textarea name="notes" rows="3" maxlength="2000">${esc(d.notes)}</textarea></label>
-      ${check("priority", "必去")}${check("visited", "已去過")}${row?.photo_path ? check("removePhoto", "移除原照片") : ""}
+      ${check("priority", "必去")}${check("visited", "已去過")}${row?.photo_path || mapImport.photoData(d.mapPhoto) ? check("removePhoto", "移除原照片") : ""}
     </div>${store.user ? "" : "<p>儲存時需要 Google 登入，登入後可加照片。<a href='privacy.html' target='_blank' rel='noopener'>隱私權政策 ↗</a></p>"}`,
       store.user ? "儲存收藏" : store.enabled ? "登入並收藏" : "查看登入狀態",
       async (form) => {
@@ -427,9 +421,8 @@ const wishlist = (() => {
         if (mapImport.parse(next.map || "") && mapImport.isAddress(next.name))
           throw Error("請把地址填在地址欄，並輸入店名或景點名稱。");
         next.address = mapImport.cleanAddress(next.address, next.name);
-        if ((next.map && !url(next.map)) || (next.source && !url(next.source)))
+        if (next.source && !url(next.source))
           throw Error("請使用 http 或 https 開頭的完整連結。");
-        Object.assign(next, selection());
         next.fromOSM =
           /^https:\/\/www\.openstreetmap\.org\/(node|way|relation)\//.test(
             next.source,
@@ -440,7 +433,7 @@ const wishlist = (() => {
           return store.login({ draft: next });
         }
         const file = form.get("photo");
-        if (file?.size) next.mapPhoto = null;
+        if (file?.size || form.has("removePhoto")) next.mapPhoto = null;
         resetFilters();
         if (!onMap()) tab = "places";
         await store.commit(
@@ -453,10 +446,6 @@ const wishlist = (() => {
         notify("已儲存到想去清單");
       },
     );
-    selection = mapImport.attach($("#wishForm"), {
-      ...d,
-      uploaded: !!row?.photo_path,
-    });
   }
   function plan(row, today = false) {
     const d = row.details,

@@ -60,14 +60,7 @@
 - 底圖與部分地點來自 [© OpenStreetMap 貢獻者](https://www.openstreetmap.org/copyright)，另參考[日本國土地理院](https://maps.gsi.go.jp/)和行程內的店家資料。[Leaflet](https://leafletjs.com/) 1.9.4 隨站提供[授權](vendor/leaflet/LICENSE.txt)。依[圖磚使用規則](https://operations.osmfoundation.org/policies/tiles/)僅載入目前視窗需要的底圖，服務工作執行緒不預抓地圖。
 - 執行 `node tests/trip-map.cjs` 檢查座標、六日行程與推薦篩選。變更 `trip.js` 的行程順序時也需更新 `trip-map.js` 的 `tripStops`。
 
-### 貼上 Google Maps 地點
-
-在「我的收藏 → 新增地點」或編輯視窗貼入單一地點的分享網址。可在登入前預覽，選擇儲存時才需要 Google 帳號。保留原始連結供導航。多個候選地點需先選擇，若已有資料可按「改用查到的資料」替換，自己上傳的照片優先。出發前請再核對分店與假日營業時間。
-
-- `map-import.js` 支援 Google Maps 的 place、search、q、query 以及單一地點座標。只把地點釘選座標用於比對，不把地圖鏡頭中心當作店址。若分享的是路線、清單或只有編號的連結，請改貼含店名的地點網址。
-- `supabase/functions/resolve-map-link/index.ts` 處理 maps.app.goo.gl 和 goo.gl/maps。透過 [Supabase 函式管理介面](https://supabase.com/docs/guides/functions/quickstart-dashboard)部署為 `resolve-map-link`。此公開唯讀函式只接收短碼，不讀取收藏或憑證。只向固定網址查詢第一個轉址並驗證目的網域。更換網站網域時需更新允許的來源。
-- 採用免費資料來源。依序比對既有拉麵資料、[淺草寺](https://www.senso-ji.jp/visit/)、[明治神宮](https://www.meijijingu.or.jp/)、[豪德寺](https://www.gotokuji.jp/)、[淺草花屋敷](https://www.hanayashiki.net/info/)、[Yodobashi](https://www.yodobashi.com/ec/store/0018/)、[橫濱史努比](https://town.snoopy.co.jp/shoplist/shop04)等官網資料和 [© OpenStreetMap 貢獻者（ODbL）](https://www.openstreetmap.org/copyright)。開放地圖透過 [Overpass](https://overpass-api.de/) 與 [Photon](https://github.com/komoot/photon) 查詢，適合低頻個人使用。連結內容、開放資料覆蓋及服務狀況會影響結果。沒有使用 Google Places API 或擷取地圖網頁。
-- 店家或 Wikimedia Commons 外部照片保留出處與連結，授權詳見各圖片來源。匯入的照片需連線查看，若需離線保留照片，可上傳自己的照片。執行 `node tests/map-import.cjs` 檢查解析、分店比對、圖源及開放地圖欄位。
+- 新地點手動填寫。缺少座標時，可在收藏地圖搜尋店名與地址、輸入經緯度或移動圖釘。舊收藏保留原連結、照片及圖源，仍可透過唯讀的短連結解析服務還原位置。
 
 ### 啟用 Supabase
 

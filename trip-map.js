@@ -508,7 +508,7 @@ function createTripMap({
           : "") +
         (missing.length
           ? heading("待定位", missing.length) +
-            "<p>這些收藏缺少座標。點「補上位置」可從 Google Maps 帶入位置，或在地圖上標記。</p>" +
+            "<p>這些收藏缺少座標。點「補上位置」可搜尋店名、輸入座標或在地圖上標記。</p>" +
             missing.map(item).join("")
           : "") +
         (onlineOnly.length
@@ -542,8 +542,8 @@ function createTripMap({
       );
       panel.innerHTML = `<b>定位「${esc(x.name)}」</b><p>點一下地圖或拖曳，讓十字對準店家或景點。</p>
         <div class="geo-pin-input">
-          <input id="pinInput" type="text" aria-label="Google Maps 連結或座標" placeholder="貼上 Google Maps 連結或座標">
-          ${button("from-map", "帶入座標", x.id, "go")}
+          <input id="pinInput" type="text" aria-label="緯度、經度" placeholder="例：35.66115, 139.70171">
+          ${button("set-coordinates", "使用座標", x.id, "go")}
         </div>
         <div class="actions">${button("save", "儲存位置", x.id, "go")}${googleMap(x)}${button("find", "搜尋店名與地址", x.id)}${button("cancel", "取消", x.id)}</div>
         <div class="geo-results" role="status"></div>`;
@@ -590,25 +590,19 @@ function createTripMap({
           el.textContent = "暫時無法查詢，請直接移動地圖定位。";
       }
     }
-    async function fromMap() {
-      const current = ++lookup;
-      const value = get("#pinInput").value.trim();
+    function setCoordinates() {
+      // Ignore any earlier address-search response after entering coordinates.
+      lookup++;
+      const point = mapImport.coordinates(get("#pinInput").value);
       const output = get(".geo-results");
-      output.textContent = "正在讀取座標…";
-      try {
-        const point =
-          mapImport.coordinates(value) ||
-          (await mapImport.resolve(value)).coords;
-        if (current !== lookup || generation !== token) return;
-        if (!valid(point)) throw Error();
-        map.setView(point, 18, { animate: false });
-        get('[data-geo="save"]').disabled = false;
-        output.textContent = "已帶入座標。確認十字位置後，按「儲存位置」。";
-      } catch {
-        if (current !== lookup || generation !== token) return;
+      if (!valid(point)) {
         output.textContent =
-          "這個連結沒有可用的座標。可在 Google Maps 長按地點釘選，複製經緯度貼上，或拖曳本站地圖定位。";
+          "請輸入有效的緯度、經度，例如 35.66115, 139.70171。";
+        return;
       }
+      map.setView(point, 18, { animate: false });
+      enableSave();
+      output.textContent = "確認十字位置後，按「儲存位置」。";
     }
     function enableSave() {
       if (editing) get('[data-geo="save"]').disabled = false;
@@ -648,7 +642,7 @@ function createTripMap({
       else if (editing) {
         if (geo === "cancel") cancel();
         if (geo === "find") find();
-        if (geo === "from-map") fromMap();
+        if (geo === "set-coordinates") setCoordinates();
         if (geo === "candidate" && options[key]) {
           map.setView(options[key].point, 18, { animate: false });
           enableSave();
