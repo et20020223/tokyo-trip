@@ -28,7 +28,7 @@ const run = (s) => vm.runInContext(s, context);
 const geo = run(`
 const fixture=shopList.map(s=>({id:shopLink(s),details:{name:s.name,jp:s.jp,address:s.address}}));
 const originals=new Map();
-days.forEach((day,d)=>day[4].forEach((entry,i)=>originals.set(d+"-"+i,entry)));
+days.forEach((day,d)=>day[4].forEach((entry,i)=>originals.set(eventId(d,i),entry)));
 createTripMap({rows:()=>fixture,originals,planned:d=>!!d.plan})
 `);
 const fixture = run("fixture");
@@ -75,9 +75,17 @@ assert.equal(
   "test",
 );
 assert.equal(geo.entries().find((x) => x.id === "3-3").point, null);
-assert.deepEqual(geo.districtCenter("淺草"), run("tripStops[0][3]"));
+assert.deepEqual(geo.districtCenter("淺草"), run("tripStops[0][4]"));
 assert.deepEqual(geo.districtCenter("浅草橋"), run("tripStops[0][1]"));
 assert.equal(geo.districtCenter("未知地區"), null);
+add("0-3", {});
+add("0-4", {});
+add("0-5", {});
+const savedStop = (id) => geo.entries().find((x) => x.id === id);
+assert.match(savedStop("0-3").name, /雷門/);
+assert.match(savedStop("0-4").name, /跨年/);
+assert.equal(savedStop("0-5").time, "15:00～16:00");
+assert.deepEqual(savedStop("0-5").point, savedStop("0-1").point);
 console.log(
   "All six trip days, saved pins, corrected coordinates, nearby filters and additional itinerary stops passed.",
 );

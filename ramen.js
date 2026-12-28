@@ -259,7 +259,7 @@ function ramenPage(shop) {
  <dt>地址與交通</dt><dd lang="ja">東京都台東区雷門 2-17-9</dd>
  <dd>銀座線淺草站 1 號出口約 1 分鐘，都營淺草站 A4 出口約 2 分鐘。若從秋葉原搭筑波快線，請先走到雷門。跨年人潮多，依現場動線繞行。</dd>
  <dd class="actions">${ext(directions("浅草寺 雷門", noodleShop, "walking"), "雷門走到店裡")}${ext(directions(hotel, noodleShop, "transit"), "從飯店出發")}</dd>
- <dd class="actions">${guideButton("asakusa")}從秋葉原到淺草</dd>
+ <dd class="actions">${guideButton("asakusa")}從淺草橋站前飯店到淺草</dd>
  <dt>付款與預算</dt><dd>基本款加親子丼約 ¥1,500，建議每人備 ¥2,000 現金。官網標示不收信用卡和電子支付，食べログ則列有刷卡和掃碼選項。請看機台標誌，別只帶交通卡。</dd>
  <dt>預約與座位</dt><dd>1～4 人可直接到店排隊。官網提供週一至週五 11:00～22:00、每小時一梯的 5～12 人團體預約。全店禁菸。</dd>
  <dd class="actions">${ext(noodleSources.booking, "團體預約")}<a href="tel:+81358306706">03-5830-6706</a></dd></dl>`

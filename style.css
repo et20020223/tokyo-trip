@@ -355,6 +355,15 @@ ol {
   white-space: nowrap;
   letter-spacing: 0.4px;
 }
+@media (min-width: 711px) {
+  .when .until {
+    display: block;
+    padding-left: 17px;
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+}
 .when:before {
   display: inline-block;
   content: "";

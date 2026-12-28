@@ -4,7 +4,7 @@ const wishlist = (() => {
   const shops = new Map(shopList.map((s) => [shopLink(s), s]));
   const originals = new Map();
   days.forEach((day, d) =>
-    day[4].forEach((entry, i) => originals.set(d + "-" + i, entry)),
+    day[4].forEach((entry, i) => originals.set(eventId(d, i), entry)),
   );
   const categories = ["景點", "拉麵", "餐廳", "咖啡甜點", "購物", "其他"];
   const areas = [
@@ -203,9 +203,13 @@ const wishlist = (() => {
     晚餐: "18:00",
     晚上: "19:00",
   };
+  function sortTime(label) {
+    const start = label.split("～")[0];
+    return slots[start] || start;
+  }
   function timeline(day, items) {
     const list = items.map(([at, , , , location], i) => ({
-      at: slots[at] || at,
+      at: sortTime(at),
       location,
       html: item(day, i),
     }));
@@ -248,7 +252,7 @@ const wishlist = (() => {
       const sections = days
         .map(([date, , name, , items], d) => {
           const cards = items
-            .map((_, i) => (saved.has(d + "-" + i) ? item(d, i) : ""))
+            .map((_, i) => (saved.has(eventId(d, i)) ? item(d, i) : ""))
             .join("");
           return cards
             ? `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`
@@ -608,7 +612,7 @@ const wishlist = (() => {
     store,
     action,
     areas,
-    slots,
+    sortTime,
   });
   return { start, keys, toggle, page, timeline, nearby, route, mount, onMap };
 })();

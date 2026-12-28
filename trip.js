@@ -13,6 +13,14 @@ const hotel = lodging.japanese + " 東京都台東区浅草橋1-27-9",
 const snoopy = "スヌーピータウンショップ 横浜みなとみらい店",
   meat = "にくTATSU 銀座店";
 const sources = {
+  beams: [
+    "BEAMS 年末營業時間",
+    "https://www.beams.co.jp/pages/2026_2027_newyear.aspx",
+  ],
+  beamsShop: [
+    "快閃店介紹",
+    "https://www.beams.co.jp/company/information/pressrelease/256",
+  ],
   keisei: ["京成運行資訊", "https://www.keisei.co.jp/"],
   toei: [
     "淺草線運行資訊",
@@ -871,28 +879,77 @@ const routes = {
       },
     ],
   ],
-  asakusa: [
-    "秋葉原 → 淺草",
-    "秋葉原駅",
-    "浅草寺 雷門",
+  akback: [
+    "秋葉原 → 淺草橋站前飯店",
+    "ヨドバシカメラ マルチメディアAkiba",
+    hotel,
     [
       {
-        note: "先查都營淺草線運行狀況。若淺草橋至押上停駛，改從秋葉原站搭筑波快線到淺草站。",
+        note: "14:30 結束購物，回飯店辦理入住。可查 14:39 津田沼行或 14:44 千葉行。",
         stops: [
           stop(
             "秋葉原 JB19",
             "上車",
-            "往來時的反方向搭。",
+            "從 Yodobashi 走回 JR 中央改札口。",
             "JB",
-            "千葉行或津田沼行",
+            "津田沼行或千葉行",
             rideInfo("6", 1, "約 2 分", 160),
           ),
           stop(
-            "淺草橋 JB20 → A16",
-            "轉乘",
-            "JR 東口出站，依「都営浅草線」指標轉乘。",
+            "淺草橋 JB20",
+            "下車",
+            "走 JR 東口出站。",
+            "W",
+            lodging.walk + "到飯店",
+          ),
+          stop(
+            lodging.name,
+            "入住",
+            "取回寄放的行李，放好戰利品，休息到 16:00。",
+          ),
+        ],
+        steps: [
+          [
+            7,
+            "秋葉原站搭黃色各站停車",
+            "從 JR 6 號月台上車，下一站淺草橋下車。",
+          ],
+          [
+            17,
+            "回 APA 淺草橋站前",
+            "從 JR 東口步行回飯店，向櫃檯出示訂房資料和行李寄放單。",
+          ],
+        ],
+        say: [
+          "チェックインをお願いします。今朝預けた荷物も受け取りたいです。",
+          "I'd like to check in and collect the luggage I left here this morning.",
+        ],
+        links: ["jr", "apa"],
+      },
+    ],
+  ],
+  asakusa: [
+    "淺草橋站前飯店 → 雷門・淺草寺",
+    hotel,
+    "浅草寺 雷門",
+    [
+      {
+        label: "都營淺草線",
+        note: "16:00 從飯店出發，先查都營淺草線。若往押上方向停駛，可搭 JR 回秋葉原轉筑波快線。",
+        stops: [
+          stop(
+            lodging.name,
+            "出發",
+            "往都營淺草橋站 A3 入口走。",
+            "W",
+            lodging.walk + "到都營淺草橋站",
+          ),
+          stop(
+            "淺草橋 A16",
+            "上車",
+            "搭往押上方向、停靠淺草的列車。",
             "A",
-            "押上行或青砥行",
+            "印旛日本医大行或成田空港行",
             rideInfo("2", 2, "約 3 分", 180),
           ),
           stop(
@@ -902,13 +959,34 @@ const routes = {
             "W",
             "穿過雷門，沿仲見世通往淺草寺",
           ),
-          stop("淺草寺", "抵達", "跨年人多，依現場動線進出。"),
+          stop(
+            "淺草寺",
+            "抵達",
+            "BEAMS JAPAN 快閃店在本堂西側的草坪廣場，12/31 營業至 20:00。",
+          ),
         ],
         links: ["toei"],
       },
       {
-        label: "筑波快線",
+        label: "JR 轉筑波快線",
+        note: "從淺草橋搭 JR 到秋葉原，出站轉筑波快線。TX 淺草站靠近淺草寺，可先去快閃店，再沿仲見世通走到雷門。",
         stops: [
+          ready,
+          stop(
+            "淺草橋 JB20",
+            "上車",
+            "JR 東口進站。",
+            "JB",
+            "三鷹行或中野行",
+            rideInfo("1", 1, "約 2 分", 160),
+          ),
+          stop(
+            "秋葉原 JB19",
+            "轉乘",
+            "往中央改札口出站。",
+            "W",
+            "依 TX 指標前往地下車站",
+          ),
           stop(
             "秋葉原 TX01",
             "上車",
@@ -1224,7 +1302,10 @@ const routes = {
   ],
 };
 rail.TX = ["筑波快線", "#2e3192"];
-routes.asakusa[3][0].label = "經淺草橋";
+// Keep the original bookmark identities of Kaminarimon and New Year's Eve.
+const firstDayIds = [0, 1, 2, 5, 3, 4];
+const eventId = (day, index) =>
+  day + "-" + (day === 0 ? firstDayIds[index] : index);
 // Times, place, description, image index, Maps destination, guide, external link
 const days = [
   [
@@ -1252,7 +1333,7 @@ const days = [
         "apa",
       ],
       [
-        "中午",
+        "上午～14:30",
         "秋葉原・Yodobashi Akiba",
         "到 3 樓買底片相機和底片，為明天的富士山留一卷。",
         18,
@@ -1260,12 +1341,22 @@ const days = [
         "akiba",
       ],
       [
-        "下午",
-        "淺草雷門・仲見世通",
-        "從雷門一路逛到淺草寺，先確認回程末班車。",
+        "15:00～16:00",
+        "回 APA 淺草橋站前入住",
+        "到櫃檯辦理入住，領回早上寄放的行李。放好買的東西，休息一下再出門。",
+        17,
+        hotel,
+        "akback",
+        "apa",
+      ],
+      [
+        "16:00～晚餐",
+        "雷門・淺草寺",
+        "從飯店出發，穿過雷門，沿仲見世通逛到淺草寺。晚餐前到本堂西側的草坪廣場逛 <strong>BEAMS JAPAN 快閃店</strong>，12/31 營業至 <strong>20:00</strong>。",
         19,
         "雷門 浅草",
         "asakusa",
+        "beams",
       ],
       [
         "晚上",
@@ -1278,7 +1369,7 @@ const days = [
         "浅草花やしき",
       ],
     ],
-    ["arrival", "akiba", "asakusa"],
+    ["arrival", "akiba", "akback", "asakusa"],
   ],
   [
     "01/01",
@@ -1512,10 +1603,10 @@ const days = [
 const cityGuides = {
   asakusa: [
     [
-      [7, "從秋葉原回淺草橋", "搭黃色各站停車，在淺草橋出 JR 東口。"],
+      [17, "16:00 從飯店出發", "步行約 2 分鐘，從都營淺草橋站 A3 入口進站。"],
       [
         4,
-        "改走都營淺草線閘門",
+        "從 2 號月台搭都營淺草線",
         "確認押上方向有行駛，刷卡進站。經過藏前，下一站下車。",
       ],
       [19, "從淺草站往雷門", "跟著雷門方向的出口指標，朝大紅燈籠走。"],
@@ -1617,6 +1708,7 @@ const cityGuides = {
 for (const [key, [steps, ...say]] of Object.entries(cityGuides))
   Object.assign(routes[key][3][0], { steps, say });
 routes.asakusa[3][1].steps = [
+  [7, "淺草橋站搭 JR", "搭黃色各站停車到秋葉原，走中央改札口出站。"],
   [4, "找 TX 秋葉原站", "依「つくばエクスプレス」指標下樓，從 TX01 搭兩站。"],
   [20, "TX 淺草站下車", "從 TX03 出站，往淺草寺走。"],
 ];

@@ -4,6 +4,7 @@ const tripStops = [
     [35.7652, 140.386],
     [35.698079, 139.784982],
     [35.69889, 139.77472],
+    [35.698079, 139.784982],
     [35.71111, 139.79639],
     [35.71472, 139.79675],
   ],
@@ -48,7 +49,7 @@ function createTripMap({
   store,
   action,
   areas,
-  slots = {},
+  sortTime = (s) => s,
 }) {
   const valid = (p) =>
     Array.isArray(p) &&
@@ -92,7 +93,7 @@ function createTripMap({
     const district = {
       淺草橋: [0, 1],
       秋葉原: [0, 2],
-      淺草: [0, 3],
+      淺草: [0, 4],
       河口湖: [1, 0],
       橫濱: [2, 2],
       鎌倉: [2, 3],
@@ -113,7 +114,7 @@ function createTripMap({
   function stop(d, i, row = null) {
     const [time, name, , , location] = days[d][4][i];
     return {
-      id: d + "-" + i,
+      id: eventId(d, i),
       name,
       time,
       location,
@@ -127,7 +128,8 @@ function createTripMap({
     return rows().map((row) => {
       const { details: a, id } = row;
       if (originals.has(id)) {
-        const [d, i] = id.split("-").map(Number);
+        const d = Number(id.split("-")[0]);
+        const i = days[d][4].indexOf(originals.get(id));
         return stop(d, i, row);
       }
       const d = planned(a) ? a.plan.day : null;
@@ -147,7 +149,7 @@ function createTripMap({
     for (const x of all)
       if (x.kind !== "stop" && x.d === d && x.point) stops.push(x);
     return stops.sort((a, b) =>
-      (slots[a.time] || a.time).localeCompare(slots[b.time] || b.time),
+      sortTime(a.time).localeCompare(sortTime(b.time)),
     );
   }
   function recommendations(d, limit = 1000, all = entries()) {
