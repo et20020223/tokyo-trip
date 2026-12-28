@@ -109,6 +109,7 @@
   min-height: 44px;
 }
 .wish-card {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -168,6 +169,28 @@
 }
 .wish-card button {
   min-height: 38px;
+}
+.wish-card .wish-trash {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  inline-size: 44px;
+  min-block-size: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--red);
+  background: #fffefa;
+}
+.wish-card .wish-trash:hover {
+  background: #fff1eb;
+}
+.wish-card:has(> .wish-trash) :is(.wish-tags, h3) {
+  padding-inline-end: 44px;
+}
+@media (max-width: 650px) {
+  .wish-card:has(> .wish-trash):has(> .wish-photo) :is(.wish-tags, h3) {
+    padding-inline-end: 0;
+  }
 }
 #wishDialog {
   width: min(640px, 94vw);

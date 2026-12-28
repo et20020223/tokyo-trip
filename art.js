@@ -12,6 +12,7 @@ const paths = {
   up: '<path d="M6 18 18 6M7 6h11v11"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
+  trash: '<path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6m4-6v6"/>',
   x: '<path d="M5 5l14 14M5 19 19 5"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2"/>',
   plane:

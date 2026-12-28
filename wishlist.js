@@ -167,9 +167,11 @@ const wishlist = (() => {
     ].filter(Boolean);
     const unknownName =
       !!mapImport.parse(d.map || "") && mapImport.isAddress(d.name);
-    const address =
-      mapImport.cleanAddress(d.address, unknownName ? d.jp : d.name) ||
-      (unknownName ? d.name : "");
+    const name = unknownName ? "待確認店名" : d.name;
+    const address = inDay
+      ? mapImport.cleanAddress(d.address, unknownName ? d.jp : d.name) ||
+        (unknownName ? d.name : "")
+      : "";
     const details = [
       [d.hours, d.closed && "公休 " + d.closed].filter(Boolean).join(" · "),
       d.budget && "預算 " + d.budget,
@@ -184,9 +186,13 @@ const wishlist = (() => {
     const stamp = plan
       ? `<a class="wish-plan" href="#day-${plan.day + 1}">${icon("calendar", 15)}${inDay ? "我的安排" : esc(days[plan.day][0]) + " " + esc(plan.time)} · ${esc(plan.duration)} 分鐘</a>`
       : "";
-    return `<div class="wish-card">${photo(row)}<div class="wish-text">
+    const removeButton =
+      store.user && !inDay
+        ? `<button type="button" class="wish-trash" data-w="remove" data-id="${esc(id)}" aria-label="移除收藏：${esc(name)}" title="移除收藏">${icon("trash", 19)}</button>`
+        : "";
+    return `<div class="wish-card">${removeButton}${photo(row)}<div class="wish-text">
       <div class="wish-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}${stamp}</div>
-      <h3>${unknownName ? "待確認店名" : esc(d.name)}</h3>
+      <h3>${esc(name)}</h3>
       ${!unknownName && d.jp && mapImport.norm(d.jp) !== mapImport.norm(d.name) ? `<small lang="ja">${esc(d.jp)}</small>` : ""}
       ${address ? `<p class="wish-address">${icon("pin", 16)}<span>${esc(address)}</span></p>` : ""}
       ${details.map((line) => `<p>${esc(line)}</p>`).join("")}
@@ -194,7 +200,7 @@ const wishlist = (() => {
       ${ext(map, icon("pin", 15) + "Google Maps")}${shops.has(id) ? `<a href="#${id}">拉麵攻略</a>` : ""}
       ${url(d.source) ? ext(url(d.source), d.fromOSM ? "© OpenStreetMap 貢獻者" : "來源") : ""}
       ${imported ? ext(esc(imported[1]), "照片 · " + esc(imported[2])) : ""}
-      ${store.user ? action("edit", "編輯", id) + action("visit", d.visited ? "改為想去" : "標記已去", id) + (inDay ? "" : action("remove", "移除", id, "wish-remove")) : ""}</div>
+      ${store.user ? action("edit", "編輯", id) + action("visit", d.visited ? "改為想去" : "標記已去", id) : ""}</div>
     </div></div>`;
   }
   // Approximate slots are only sort keys. Preserve the original labels on screen.
