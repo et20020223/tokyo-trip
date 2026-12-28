@@ -119,6 +119,21 @@ const wishStore = (() => {
         if (data.length < 200) break;
         start += data.length;
       }
+      // Repair only fields we can recover from the saved record or original URL.
+      // Compare revisions so an edit on another device wins over this update.
+      for (const [index, row] of all.entries()) {
+        if (token !== generation) return;
+        const details = mapImport.repairSaved(row.details);
+        if (!details) continue;
+        const { data, error } = await table()
+          .update({ details, revision: crypto.randomUUID() })
+          .eq("user_id", id)
+          .eq("id", row.id)
+          .eq("revision", row.revision)
+          .select();
+        if (token !== generation) return;
+        if (!error && data?.length) all[index] = data[0];
+      }
       rows = all.sort((a, b) => b.created_at.localeCompare(a.created_at));
       lastSync = Date.now();
       failed = false;

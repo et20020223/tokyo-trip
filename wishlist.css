@@ -131,6 +131,16 @@
   font-size: 14px;
   margin-top: 3px;
 }
+.wish-card .wish-address {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  color: var(--muted);
+}
+.wish-address svg {
+  align-self: flex-start;
+  margin-top: 3px;
+}
 .wish-photo {
   display: block;
   width: 28%;

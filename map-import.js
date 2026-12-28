@@ -27,6 +27,94 @@ const mapImport = (() => {
       return "";
     }
   }
+  const tidy = (value) =>
+    String(value || "")
+      .normalize("NFKC")
+      .replace(/[‐‑‒–—−]/g, "-")
+      .trim();
+  const country = /^(?:日本|Japan|台灣|台湾|Taiwan)$/i;
+  function isAddress(value) {
+    const text = tidy(value).replace(
+      /^(?:日本|Japan|台灣|台湾|Taiwan)\s*[, ]?\s*/i,
+      "",
+    );
+    return (
+      /^(?:〒\s*)?\d{3}-\d{4}(?:\s|,|[^\x00-\x7f]|$)/.test(text) ||
+      /^(?:〒\s*)?\d{3}\s*\d{4}\s+(?:Tokyo|Osaka|Kyoto)\b/i.test(text) ||
+      /^(?:(?:東京都|(?:京都|大阪)府|北海道|[\p{Script=Han}]{2,4}県)|[\p{Script=Han}]{1,8}(?:市|区|區))[^,]*\d+(?:丁目|番地|\s*-\s*\d)/u.test(
+        text,
+      ) ||
+      /(?:^|[,\s])\d+\s*ch[oō]me\s*-?\s*\d+/i.test(text) ||
+      /^\d+(?:\s*-\s*\d+){1,2}(?=\s|[,、]|$)/.test(text) ||
+      /^\d+\s+[^,]+\b(?:Street|St\.|Avenue|Ave\.|Road|Rd\.|Boulevard|Blvd\.)(?=\s|,|$)/i.test(
+        text,
+      )
+    );
+  }
+  function splitLabel(label) {
+    const parts = label.split(/\s*[,，、]\s*/).filter(Boolean);
+    if (!parts.length) return { name: "", address: "" };
+    let [first] = parts;
+    const localityFirst =
+      /^(?:Japan|Tokyo|Osaka|Kyoto|Shibuya|Shinjuku)(?:\b|$)|^(?:日本|東京都|大阪府|京都府)/i;
+    if (parts.length > 1 && country.test(first)) {
+      const prefix = parts.shift();
+      if (isAddress(parts[0]) || localityFirst.test(parts[0]))
+        parts[0] = prefix + " " + parts[0];
+      else parts.push(prefix);
+      [first] = parts;
+    }
+    const postal = first.match(/^(.+?)\s+(〒\s*\d{3}-\d{4}.*)$/);
+    if (postal && !country.test(postal[1])) {
+      return {
+        name: postal[1],
+        address: [postal[2], ...parts.slice(1)].join(", "),
+      };
+    }
+    const full = parts.join(", ");
+    if (isAddress(first) || (localityFirst.test(first) && isAddress(full))) {
+      // A comma after the building and floor may separate an explicit shop label.
+      const last = parts.at(-1);
+      const name =
+        parts.length >= 3 &&
+        /(?:\d+\s*F\b|\d+階)/i.test(parts.at(-2)) &&
+        /(?:\bSHOP\b|\bSTORE\b|\bCAF[EÉ]\b|\bRESTAURANT\b|店$)/i.test(last) &&
+        !isAddress(last)
+          ? parts.pop()
+          : "";
+      return { name, address: parts.join(", ") };
+    }
+    return { name: first, address: parts.slice(1).join(", ") };
+  }
+  function cleanAddress(address, name) {
+    const text = String(address || "").trim();
+    if (!text || !name) return text;
+    if (norm(text) === norm(name)) return "";
+    if (!text.toLocaleLowerCase().endsWith(name.toLocaleLowerCase()))
+      return text;
+    const prefix = text.slice(0, -name.length);
+    return /[\s,，、]$/.test(prefix) && isAddress(prefix)
+      ? prefix.replace(/[\s,，、]+$/, "")
+      : text;
+  }
+  function repairSaved(details) {
+    if (!isAddress(details.name)) return null;
+    const link = parse(details.map || "");
+    if (!link) return null;
+    const name = [details.jp, link.name]
+      .find((n) => n?.trim() && !isAddress(n) && !country.test(n))
+      ?.trim()
+      .slice(0, 120);
+    if (!name) return null;
+    const address = cleanAddress(details.address, name);
+    const oldTitle = cleanAddress(details.name, name);
+    const useTitle = !address || norm(oldTitle).endsWith(norm(address));
+    return {
+      ...details,
+      name,
+      address: useTitle ? oldTitle : address,
+    };
+  }
   function parse(value) {
     const text = value
       .trim()
@@ -89,12 +177,15 @@ const mapImport = (() => {
         ? [+pin[1], +pin[2]]
         : null;
     // @lat,lng describes the camera. It can be kilometres away from the pin.
-    const parts = label.split(/[,，、]\s*|\s+(?=〒\d{3})/);
-    if (parts.length > 1 && /^(日本|Japan|台湾|台灣)$/i.test(parts[0]))
-      parts.unshift(parts.pop());
-    const address = parts.length > 1 ? parts.slice(1).join(", ") : "";
+    const place = splitLabel(label);
+    const pathPlace =
+      part && path.startsWith("/maps/place/")
+        ? splitLabel(decode(part[1]))
+        : {};
+    const name = place.name || pathPlace.name || "";
+    const address = cleanAddress(place.address || pathPlace.address, name);
     return {
-      name: parts[0].trim().slice(0, 120),
+      name: name.trim().slice(0, 120),
       address: address.slice(0, 500),
       coords,
     };
@@ -417,7 +508,7 @@ const mapImport = (() => {
         );
       }
     }
-    if (!loc || (!loc.name && !loc.coords))
+    if (!loc || (!loc.name && !loc.address && !loc.coords))
       throw Error(
         "請貼單一地點的 Google Maps 分享連結。若只有路線或地點編號，請改貼含店名的完整網址。",
       );
@@ -455,7 +546,7 @@ const mapImport = (() => {
       t.name ||
       t["name:zh"] ||
       t["name:en"];
-    if (!name) return null;
+    if (!name || isAddress(name)) return null;
     if (
       (t.highway || t.tourism === "information" || t.public_transport) &&
       norm(t.name) !== norm(loc.name)
@@ -854,7 +945,9 @@ const mapImport = (() => {
         if (!matches.length) {
           status.textContent = loc.name
             ? "已解析連結，找不到能確認的分店。請核對名稱，手動補上缺少的資料。"
-            : "連結只有座標，附近沒有可確認的地點。請補上名稱。";
+            : loc.address
+              ? "已帶入地址。請填寫店名或景點名稱。"
+              : "附近沒有可確認的地點。請補上名稱。";
           return;
         }
         const choose = async (row) => {
@@ -971,6 +1064,9 @@ const mapImport = (() => {
   }
   return {
     attach,
+    isAddress,
+    cleanAddress,
+    repairSaved,
     photoData,
     parse,
     search,

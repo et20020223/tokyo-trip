@@ -165,8 +165,12 @@ const wishlist = (() => {
       d.priority ? "必去" : "",
       d.visited ? "已去過" : "",
     ].filter(Boolean);
+    const unknownName =
+      !!mapImport.parse(d.map || "") && mapImport.isAddress(d.name);
+    const address =
+      mapImport.cleanAddress(d.address, unknownName ? d.jp : d.name) ||
+      (unknownName ? d.name : "");
     const details = [
-      d.address,
       [d.hours, d.closed && "公休 " + d.closed].filter(Boolean).join(" · "),
       d.budget && "預算 " + d.budget,
       d.menu && "想點 " + d.menu,
@@ -182,7 +186,9 @@ const wishlist = (() => {
       : "";
     return `<div class="wish-card">${photo(row)}<div class="wish-text">
       <div class="wish-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}${stamp}</div>
-      <h3>${esc(d.name)}</h3>${d.jp ? `<small lang="ja">${esc(d.jp)}</small>` : ""}
+      <h3>${unknownName ? "待確認店名" : esc(d.name)}</h3>
+      ${!unknownName && d.jp && mapImport.norm(d.jp) !== mapImport.norm(d.name) ? `<small lang="ja">${esc(d.jp)}</small>` : ""}
+      ${address ? `<p class="wish-address">${icon("pin", 16)}<span>${esc(address)}</span></p>` : ""}
       ${details.map((line) => `<p>${esc(line)}</p>`).join("")}
       <div class="actions">${store.user ? action("plan", plan ? "調整行程" : "加入每日行程", id, "go") : ""}
       ${ext(map, icon("pin", 15) + "地圖")}${shops.has(id) ? `<a href="#${id}">拉麵攻略</a>` : ""}
@@ -365,7 +371,20 @@ const wishlist = (() => {
     );
   }
   function editor(row, draft = {}) {
-    const d = row?.details || draft;
+    const savedDetails = row?.details || draft;
+    const repaired = mapImport.repairSaved(savedDetails);
+    const needsName =
+      mapImport.parse(savedDetails.map || "") &&
+      mapImport.isAddress(savedDetails.name);
+    const d =
+      repaired ||
+      (needsName
+        ? {
+            ...savedDetails,
+            name: "",
+            address: savedDetails.address || savedDetails.name,
+          }
+        : savedDetails);
     let selection;
     const field = (key, label, attrs = "") =>
       `<label>${label}<input name="${key}" value="${esc(d[key])}" maxlength="${key === "name" ? 120 : 500}" ${attrs}></label>`;
@@ -399,6 +418,9 @@ const wishlist = (() => {
         for (const k of ["priority", "visited"]) next[k] = form.has(k);
         delete next.removePhoto;
         if (!next.name) throw Error("請填店名或景點名稱。");
+        if (mapImport.parse(next.map || "") && mapImport.isAddress(next.name))
+          throw Error("請把地址填在地址欄，並輸入店名或景點名稱。");
+        next.address = mapImport.cleanAddress(next.address, next.name);
         if ((next.map && !url(next.map)) || (next.source && !url(next.source)))
           throw Error("請使用 http 或 https 開頭的完整連結。");
         Object.assign(next, selection());

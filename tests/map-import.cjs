@@ -49,6 +49,66 @@ assert.equal(
   "abc123",
 );
 assert.equal(m.parse("https://goo.gl/maps/abc123").short.legacy, true);
+const shopName = "RofJ BY JUMP SHOP SHIBUYA";
+const street = "Shibuya, Jingumae, 6 Chome–20–10 2F MIYASHITA PARK South";
+const fullAddress = "日本〒150–0001 Tokyo, " + street;
+const mapsQuery = (s) =>
+  "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(s);
+for (const [label, name, address] of [
+  [fullAddress, "", fullAddress],
+  [fullAddress + ", " + shopName, shopName, fullAddress],
+  [shopName + ", " + fullAddress, shopName, fullAddress],
+  ["Tokyo, " + street, "", "Tokyo, " + street],
+  ["東京都台東区浅草橋1-27-9", "", "東京都台東区浅草橋1-27-9"],
+  ["7-Eleven, 15 Main Street", "7-Eleven", "15 Main Street"],
+  ["東京駅", "東京駅", ""],
+  ["日本, AFURI 原宿", "AFURI 原宿", "日本"],
+  [
+    "日本, " + shopName + ", Tokyo, " + street,
+    shopName,
+    "Tokyo, " + street + ", 日本",
+  ],
+]) {
+  assert.deepEqual(
+    deep(m.parse(mapsQuery(label))),
+    { name, address, coords: null },
+    label,
+  );
+}
+const legacy = {
+  name: fullAddress,
+  jp: shopName,
+  address: street + " " + shopName,
+  map: "https://maps.app.goo.gl/abc123",
+  notes: "送禮用",
+  plan: { day: 3, time: "13:00", duration: 30 },
+  point: [35.66, 139.7],
+  mapPhoto: { guide: "test" },
+};
+assert.deepEqual(deep(m.repairSaved(legacy)), {
+  ...legacy,
+  name: shopName,
+  address: fullAddress,
+});
+assert.equal(m.repairSaved({ ...legacy, jp: "" }), null);
+assert.equal(m.repairSaved({ ...legacy, map: "" }), null);
+assert.equal(m.repairSaved({ ...legacy, name: shopName }), null);
+assert.equal(
+  m.repairSaved({ ...legacy, jp: "", map: mapsQuery(shopName) }).name,
+  shopName,
+);
+assert.equal(
+  m.repairSaved({ ...legacy, address: "MIYASHITA PARK South 2F" }).address,
+  "MIYASHITA PARK South 2F",
+);
+assert.equal(
+  m.cleanAddress("12 Main Street " + shopName, shopName),
+  "12 Main Street",
+);
+assert.equal(
+  m.cleanAddress("Building " + shopName, shopName),
+  "Building " + shopName,
+);
 for (const bad of [
   "javascript:alert(1)",
   "https://maps.app.goo.gl.example.org/aaa",
