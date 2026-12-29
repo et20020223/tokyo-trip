@@ -27,9 +27,7 @@ vm.runInContext(fs.readFileSync("trip-map.js", "utf8"), context);
 const run = (s) => vm.runInContext(s, context);
 const geo = run(`
 const fixture=shopList.map(s=>({id:shopLink(s),details:{name:s.name,jp:s.jp,address:s.address}}));
-const originals=new Map();
-days.forEach((day,d)=>day[4].forEach((entry,i)=>originals.set(eventId(d,i),entry)));
-createTripMap({rows:()=>fixture,originals,planned:d=>!!d.plan})
+createTripMap({rows:()=>fixture,planned:d=>!!d.plan})
 `);
 const fixture = run("fixture");
 const ids = (d, m) => Array.from(geo.recommendations(d, m), (x) => x.id);
@@ -59,11 +57,8 @@ const add = (id, details) =>
 add("test", { point: p });
 add("other", { point: [35.706, 139.95] });
 add("visited", { point: p, visited: true });
-add("0-1", {});
-add("3-3", {});
 add("浅草寺", { point: [35.71472, 139.79675] });
 assert.ok(!ids(0).includes("浅草寺"));
-assert.ok(!ids(0).includes("0-1"));
 assert.ok(!ids(0).includes("other"));
 fixture.find((x) => x.id === "test").details.plan = { day: 0, time: "13:00" };
 assert.ok(ids(0).includes("other"));
@@ -74,18 +69,15 @@ assert.equal(
   geo.recommendations(0).find((x) => x.id === "other").near.id,
   "test",
 );
-assert.equal(geo.entries().find((x) => x.id === "3-3").point, null);
+assert.ok(geo.anchors(3, []).every((x) => x.id !== "3-3"));
 assert.deepEqual(geo.districtCenter("淺草"), run("tripStops[0][4]"));
 assert.deepEqual(geo.districtCenter("浅草橋"), run("tripStops[0][1]"));
 assert.equal(geo.districtCenter("未知地區"), null);
-add("0-3", {});
-add("0-4", {});
-add("0-5", {});
-const savedStop = (id) => geo.entries().find((x) => x.id === id);
-assert.match(savedStop("0-3").name, /雷門/);
-assert.match(savedStop("0-4").name, /跨年/);
-assert.equal(savedStop("0-5").time, "15:00～16:00");
-assert.deepEqual(savedStop("0-5").point, savedStop("0-1").point);
+const itineraryStop = (id) => geo.anchors(0, []).find((x) => x.id === id);
+assert.match(itineraryStop("0-3").name, /雷門/);
+assert.match(itineraryStop("0-4").name, /跨年/);
+assert.equal(itineraryStop("0-5").time, "15:00～16:00");
+assert.deepEqual(itineraryStop("0-5").point, itineraryStop("0-1").point);
 add("jump", { name: "RofJ BY JUMP SHOP SHIBUYA" });
 const jump = geo.entries().find((place) => place.id === "jump");
 assert.deepEqual(Array.from(jump.point), [35.6611547, 139.7017118]);

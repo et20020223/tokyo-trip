@@ -35,12 +35,10 @@ function notify(message) {
 const guideButton = (key) =>
   `<button class="go" data-route="${key}">${icon("train", 17)}${airportTrains[key] ? "班次與攻略" : "搭車攻略"}${icon("right", 14)}</button>`;
 function item(d, j) {
-  const [time, title, desc, img, q, key, source, other] = days[d][4][j],
-    id = eventId(d, j);
+  const [time, title, desc, img, q, key, source, other] = days[d][4][j];
   return `<li class="event"><div class="when">${time.replace(/～(.+)$/, '<span class="until">～$1</span>')}</div><article>${pic(img)}
  <div class="place"><h3>${title}</h3><p>${desc}</p>${key ? railLive.event(key) : ""}
- <div class="actions">${key ? guideButton(key) : ""}${key === "asakusa" ? `<a class="go" href="#ramen">${icon("bowl", 17)}鴨to蔥菜單</a>` : ""}${q ? mapLink(q, other ? "淺草寺" : key === "asakusa" ? "雷門" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source === "beams" ? mapLink("浅草寺 本堂", "淺草寺") + official("beamsShop") : ""}${source ? official(source) : ""}</div></div>
- <button class="save" aria-label="收藏${title}" data-save="${id}" aria-pressed="${saved.has(id)}">${icon("bookmark", 21)}</button></article></li>`;
+ <div class="actions">${key ? guideButton(key) : ""}${key === "asakusa" ? `<a class="go" href="#ramen">${icon("bowl", 17)}鴨to蔥菜單</a>` : ""}${q ? mapLink(q, other ? "淺草寺" : key === "asakusa" ? "雷門" : "地圖") : ""}${other ? mapLink(other, "花屋敷") : ""}${source === "beams" ? mapLink("浅草寺 本堂", "淺草寺") + official("beamsShop") : ""}${source ? official(source) : ""}</div></div></article></li>`;
 }
 function flights(back = false) {
   const codes = back

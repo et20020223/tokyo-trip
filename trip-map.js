@@ -43,7 +43,6 @@ const tripStops = [
 ];
 function createTripMap({
   rows,
-  originals,
   planned,
   esc,
   store,
@@ -141,7 +140,7 @@ function createTripMap({
     const [d, i] = district[name];
     return tripStops[d][i];
   }
-  function stop(d, i, row = null) {
+  function stop(d, i) {
     const [time, name, , , location] = days[d][4][i];
     return {
       id: eventId(d, i),
@@ -151,17 +150,11 @@ function createTripMap({
       point: tripStops[d][i],
       kind: "stop",
       d,
-      row,
     };
   }
   function entries() {
     return rows().map((row) => {
       const { details: a, id } = row;
-      if (originals.has(id)) {
-        const d = Number(id.split("-")[0]);
-        const i = days[d][4].indexOf(originals.get(id));
-        return stop(d, i, row);
-      }
       const d = planned(a) ? a.plan.day : null;
       const location = point(row);
       const building = buildingLocation(a);
@@ -179,8 +172,7 @@ function createTripMap({
   }
   function anchors(d, all) {
     const stops = days[d][4].map((_, i) => stop(d, i)).filter((x) => x.point);
-    for (const x of all)
-      if (x.kind !== "stop" && x.d === d && x.point) stops.push(x);
+    for (const x of all) if (x.d === d && x.point) stops.push(x);
     return stops.sort((a, b) =>
       sortTime(a.time).localeCompare(sortTime(b.time)),
     );
@@ -280,7 +272,12 @@ function createTripMap({
         ${
           day < 0
             ? `<label><select id="mapFilter" aria-label="收藏狀態">${Object.entries(
-                { all: "全部狀態", ...labels },
+                {
+                  all: "全部狀態",
+                  wish: labels.wish,
+                  planned: labels.planned,
+                  visited: labels.visited,
+                },
               )
                 .map(
                   ([k, v]) =>
@@ -290,6 +287,7 @@ function createTripMap({
             : `<label><select id="mapRadius" aria-label="推薦範圍">${[500, 1000, 2000].map((r) => `<option value="${r}" ${r === radius ? "selected" : ""}>${r === 500 ? "500 公尺" : r / 1000 + " 公里"}內</option>`).join("")}</select></label><a href="#day-${day + 1}">當日行程 ${icon("right", 14)}</a>`
         }
         <span class="atlas-legend">${Object.entries(labels)
+          .filter(([kind]) => day >= 0 || kind !== "stop")
           .map(([k, v]) => `<span><i class="dot-${k}"></i>${v}</span>`)
           .join("")}</span>
       </div>
@@ -487,10 +485,7 @@ function createTripMap({
         : all.filter((x) => filter === "all" || x.kind === filter);
       selected = [...list, ...base].filter((x) => x.point);
       byId = new Map([...all, ...selected].map((x) => [x.id, x]));
-      const missing = (daily ? all : list).filter(
-        (x) => !x.point && x.kind !== "stop",
-      );
-      const onlineOnly = list.filter((x) => !x.point && x.kind === "stop");
+      const missing = (daily ? all : list).filter((x) => !x.point);
       const heading = (s, n) => `<h3>${s}<span>${n}</span></h3>`;
       index.innerHTML =
         heading(
@@ -510,10 +505,6 @@ function createTripMap({
           ? heading("待定位", missing.length) +
             "<p>這些收藏缺少座標。點「補上位置」可搜尋店名、輸入座標或在地圖上標記。</p>" +
             missing.map(item).join("")
-          : "") +
-        (onlineOnly.length
-          ? heading("無實體地點", onlineOnly.length) +
-            onlineOnly.map(item).join("")
           : "");
       // A distant airport can otherwise collapse all local recommendations into one pin.
       const focus =
@@ -671,7 +662,7 @@ function createTripMap({
     async function recover() {
       for (const x of entries()) {
         if (token !== generation || !navigator.onLine) return;
-        if (x.point || x.kind === "stop" || recovered.has(key(x.row))) continue;
+        if (x.point || recovered.has(key(x.row))) continue;
         const d = x.row.details;
         if (
           !mapImport.parse(d.map || "")?.short &&

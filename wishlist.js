@@ -2,9 +2,9 @@ const wishlist = (() => {
   const store = wishStore;
   const modal = document.getElementById("wishDialog");
   const shops = new Map(shopList.map((s) => [shopLink(s), s]));
-  const originals = new Map();
-  days.forEach((day, d) =>
-    day[4].forEach((entry, i) => originals.set(eventId(d, i), entry)),
+  // Older accounts may still have bookmarks for original itinerary stops.
+  const legacyEventIds = new Set(
+    days.flatMap((day, d) => day[4].map((_, i) => eventId(d, i))),
   );
   const categories = ["景點", "拉麵", "餐廳", "咖啡甜點", "購物", "其他"];
   const areas = [
@@ -38,7 +38,7 @@ const wishlist = (() => {
   try {
     legacy = [
       ...new Set(JSON.parse(localStorage.getItem("tokyo:saved") || "[]")),
-    ].filter((k) => shops.has(k) || originals.has(k));
+    ].filter((k) => shops.has(k));
   } catch {}
   function preset(id) {
     const s = shops.get(id);
@@ -51,14 +51,14 @@ const wishlist = (() => {
         address: s.address || duckAddress,
         hours: s.hours,
       };
-    if (originals.has(id)) return { name: originals.get(id)[1] };
   }
-  const rows = () =>
-    store.user ? store.rows : legacy.map((id) => ({ id, details: preset(id) }));
-  const keys = () => new Set(rows().map((r) => r.id));
-  const places = () => rows().filter((r) => !originals.has(r.id));
+  const places = () =>
+    store.user
+      ? store.rows.filter((row) => !legacyEventIds.has(row.id))
+      : legacy.map((id) => ({ id, details: preset(id) }));
+  const keys = () => new Set(places().map((r) => r.id));
   const blobUrls = new Map();
-  let tab = "places",
+  let mapView = false,
     query = "",
     filter = "",
     category = "",
@@ -82,7 +82,7 @@ const wishlist = (() => {
     return JSON.stringify([
       store.user?.id,
       legacy,
-      store.rows.map((r) => [r.id, r.revision]),
+      places().map((r) => [r.id, r.revision]),
     ]);
   }
   function update(reset = false) {
@@ -91,7 +91,6 @@ const wishlist = (() => {
       pending = null;
       resetFilters();
       geo.reset();
-      if (!onMap()) tab = "places";
     }
     for (const [path, src] of blobUrls)
       if (!store.photos.has(path)) {
@@ -242,14 +241,13 @@ const wishlist = (() => {
     return geo.nearby(day);
   }
   function onMap() {
-    return tab === "map";
+    return mapView;
   }
   function route(hash) {
     geo.destroy();
-    if (/^saved-map(?:-[1-6])?$/.test(hash)) {
-      tab = "map";
+    mapView = /^saved-map(?:-[1-6])?$/.test(hash);
+    if (mapView)
       geo.day = hash === "saved-map" ? -1 : Number(hash.slice(-1)) - 1;
-    } else if (onMap()) tab = "places";
   }
   function mount() {
     if (view === "saved" && onMap()) {
@@ -260,26 +258,6 @@ const wishlist = (() => {
   const empty = (title, desc, link = "") =>
     `<div class="empty">${icon("bookmark", 30)}<h3>${title}</h3><p>${desc}</p>${link}</div>`;
   function list() {
-    if (tab === "events") {
-      const sections = days
-        .map(([date, , name, , items], d) => {
-          const cards = items
-            .map((_, i) => (saved.has(eventId(d, i)) ? item(d, i) : ""))
-            .join("");
-          return cards
-            ? `<div class="dayheading"><a href="#day-${d + 1}">${date}　${name}${icon("right")}</a></div><ol>${cards}</ol>`
-            : "";
-        })
-        .join("");
-      return (
-        sections ||
-        empty(
-          "還沒有收藏的行程",
-          "點每日行程右上角的書籤，就能快速找到這一站。",
-          '<a href="#day-1">看每日行程 →</a>',
-        )
-      );
-    }
     const all = places();
     if (!all.length)
       return empty(
@@ -332,9 +310,9 @@ const wishlist = (() => {
       <div class="wish-account">${status}</div>
       ${!user && !store.enabled ? '<p class="wish-hint">雲端收藏尚未啟用，原有書籤仍可在這台裝置查看。</p>' : ""}
       ${legacy.length ? `<div class="wish-hint">此裝置有 ${legacy.length} 筆舊書籤。${user ? action("import", "匯入此帳號", "", "go") : "登入後可選擇匯入。"}</div>` : ""}
-      <div class="wish-tabs">${action("places", "想去清單 · " + all.length, "", tab === "places" ? "selected" : "")}${action("events", "已收藏行程 · " + (saved.size - all.length), "", tab === "events" ? "selected" : "")}<a class="${onMap() ? "selected" : ""}" href="#saved-map">${icon("map", 16)}地圖</a></div>
+      <div class="wish-tabs"><a class="${onMap() ? "" : "selected"}" href="#saved">想去清單 · ${all.length}</a><a class="${onMap() ? "selected" : ""}" href="#saved-map">${icon("map", 16)}地圖</a></div>
       ${
-        tab === "places" && all.length
+        !onMap() && all.length
           ? `<div class="wish-filters"><input type="search" id="wishQuery" placeholder="搜尋店名、地址、筆記" aria-label="搜尋收藏" value="${esc(query)}">
       ${select("wishArea", "全部地區", districts, area)}${select("wishCategory", "全部分類", categories, category)}
       <select id="wishFilter" aria-label="狀態">${Object.entries({
@@ -435,7 +413,6 @@ const wishlist = (() => {
         const file = form.get("photo");
         if (file?.size || form.has("removePhoto")) next.mapPhoto = null;
         resetFilters();
-        if (!onMap()) tab = "places";
         await store.commit(
           row?.id || crypto.randomUUID(),
           row,
@@ -494,6 +471,7 @@ const wishlist = (() => {
     );
   }
   async function toggle(id, onlyAdd = false) {
+    if (!shops.has(id)) return;
     try {
       if (!store.user) return signin({ id });
       const row = store.rows.find((r) => r.id === id);
@@ -501,7 +479,7 @@ const wishlist = (() => {
       const d = preset(id);
       if (!d) return;
       await store.commit(id, null, d);
-      notify(shops.has(id) ? "已加入想去清單" : "已收藏行程");
+      notify("已加入想去清單");
     } catch (err) {
       notify(err.message);
     }
@@ -524,15 +502,6 @@ const wishlist = (() => {
     if (type === "cancel") return modal.close();
     if (type === "login") return signin();
     if (type === "new") return editor();
-    if (type === "places" || type === "events") {
-      const wasMap = onMap();
-      tab = type;
-      if (wasMap) {
-        location.hash = "saved";
-        return;
-      }
-      return update();
-    }
     if (type === "clear") {
       resetFilters();
       return update();
@@ -622,8 +591,7 @@ const wishlist = (() => {
     store.start(update, resume).catch(() => notify("暫時無法讀取雲端收藏"));
   }
   const geo = createTripMap({
-    rows,
-    originals,
+    rows: places,
     planned,
     esc,
     store,

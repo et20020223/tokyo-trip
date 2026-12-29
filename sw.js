@@ -1,6 +1,6 @@
 // Only static files from this project belong here. Never cache auth or API calls.
 const namePrefix = "tokyo-trip-shell-";
-const version = namePrefix + "22";
+const version = namePrefix + "23";
 const shell = [
   "index.html",
   "privacy.html",
