@@ -1,6 +1,6 @@
 // Only static files from this project belong here. Never cache auth or API calls.
 const namePrefix = "tokyo-trip-shell-";
-const version = namePrefix + "27";
+const version = namePrefix + "28";
 const shell = [
   "index.html",
   "privacy.html",
@@ -40,6 +40,7 @@ const shell = [
   "wishlist.js",
   "pocket-places.js",
   "pocket-info.js",
+  "pocket-hours.js",
   "pocket.js",
   "pocket.css",
 ];

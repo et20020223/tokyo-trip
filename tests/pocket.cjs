@@ -2,6 +2,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const listeners = {};
+let now = "2027-01-03T15:01:00Z",
+  tick;
 const output = {};
 const generic = { setAttribute() {}, classList: { toggle() {} } };
 const fakeMain = {
@@ -18,7 +20,15 @@ const context = vm.createContext({
     querySelectorAll: () => [],
     addEventListener() {},
   },
-  window: { addEventListener() {} },
+  window: {
+    addEventListener() {},
+    setTimeout(fn) {
+      tick = fn;
+    },
+    clearTimeout() {
+      tick = null;
+    },
+  },
   history: { replaceState() {} },
   main: fakeMain,
   current: 0,
@@ -38,7 +48,7 @@ const context = vm.createContext({
     "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q),
   Date: class extends Date {
     constructor(...args) {
-      super(...(args.length ? args : ["2027-01-03T15:01:00Z"]));
+      super(...(args.length ? args : [now]));
     }
   },
 });
@@ -53,6 +63,7 @@ for (const f of [
   "trip-map",
   "pocket-places",
   "pocket-info",
+  "pocket-hours",
   "pocket",
   "wishlist",
 ])
@@ -123,6 +134,25 @@ dispatch("input", { id: "pocketSearch", value: "AFURI" });
 assert.equal(titles(output.innerHTML).length, 4);
 dispatch("input", { id: "pocketSearch", value: "鴨to蔥" });
 assert.equal(titles(output.innerHTML).length, 1);
+assert.equal(titles(click("reset")).length, 102);
+// Late-night results follow Japan time even when a different trip day is chosen.
+assert.match(html, /只看營業中/);
+assert.equal((html.match(/class="pocket-status/g) || []).length, 102);
+const night = click("open");
+assert.match(night, /鴨 to 蔥/);
+assert.doesNotMatch(night, /時間待確認|已打烊|今日公休|尚未開門|休息中/);
+area("銀座・東京站");
+assert.deepEqual(type("燒肉"), []);
+assert.match(output.innerHTML, /不限營業狀態/);
+assert.deepEqual(titles(click("anyTime")), ["にくTATSU 銀座店"]);
+click("open");
+now = "2027-01-04T07:00:00Z";
+tick();
+assert.deepEqual(titles(output.innerHTML), ["にくTATSU 銀座店"]);
+assert.match(output.innerHTML, /特別時段/);
+now = "2027-01-03T15:01:00Z";
+tick();
+assert.equal(titles(output.innerHTML).length, 0);
 assert.equal(titles(click("reset")).length, 102);
 const options = html.match(/<select id="pocketArea"[^>]*>(.*?)<\/select>/)[1];
 const regions = Array.from(options.matchAll(/value="([^"]+)"/g), (m) => m[1]);

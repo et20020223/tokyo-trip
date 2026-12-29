@@ -96,7 +96,43 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     scope = "trip",
     type = "全部",
     query = "",
+    onlyOpen = false,
     expanded = false;
+  let clock, clockTimer;
+  const statuses = new Map();
+  function updateClock(redrawPage = true) {
+    window.clearTimeout(clockTimer);
+    if (!active || (redrawPage && document.hidden)) return;
+    const now = new Date();
+    const next = pocketClock(now);
+    const changed = clock?.text !== next.text || clock.today !== next.today;
+    clock = next;
+    if (changed) {
+      let redraw = false;
+      for (const p of pocketPlaces) {
+        const status = pocketStatus(p, clock);
+        const previous = statuses.get(p.id);
+        if (
+          previous?.label !== status.label ||
+          previous?.detail !== status.detail ||
+          previous?.special !== status.special
+        )
+          redraw = true;
+        statuses.set(p.id, status);
+      }
+      if (redrawPage) {
+        const time = $("#pocketClock");
+        if (time) time.textContent = clock.text;
+        if (redraw && $("#pocketResults"))
+          $("#pocketResults").innerHTML = results();
+      }
+    }
+    if (!document.hidden)
+      clockTimer = window.setTimeout(
+        updateClock,
+        60000 - (now.getTime() % 60000),
+      );
+  }
   // Keep only calculated distances in memory. No continuous tracking or location storage.
   let distances = null,
     locating = false,
@@ -208,6 +244,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   }
   function route(hash) {
     clearLocation();
+    window.clearTimeout(clockTimer);
     active = /^pocket(?:-[1-6])?$/.test(hash);
     if (!active) return;
     day = hash === "pocket" ? defaultDay() : Number(hash.slice(-1)) - 1;
@@ -247,6 +284,8 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     const groups = [[], [], [], []];
     const region = regions.get(scope);
     for (const p of pocketPlaces) {
+      if (onlyOpen && (!statuses.get(p.id).open || p.tags.includes("景點")))
+        continue;
       if (region && !region.includes(p.area)) continue;
       if (
         type === "早餐"
@@ -299,6 +338,14 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     const ref = pocketInfo[p.id].approx || (p.uncertain ? "同名店" : "");
     return `<span class="pocket-distance">${icon("pin", 14)}${ref ? ref + " " : ""}${metersText(distances.get(p.id))}</span>`;
   }
+  function statusLine(p) {
+    const { open, label, detail, prefix, special, source } = statuses.get(p.id);
+    return `<p class="pocket-status${open ? " is-open" : ""}">
+      <strong>${prefix ? esc(prefix) + " " : ""}${esc(label)}</strong>
+      ${detail ? `<span>${esc(detail)}</span>` : ""}
+      ${source ? ext(esc(source), special ? "特別時段" : "一般時段") : ""}
+    </p>`;
+  }
   function card(p, savedRow) {
     const d = savedRow?.details;
     const badge =
@@ -329,7 +376,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       <div class="wish-tags">${distanceLabel(p)}<span class="pocket-area">${esc(p.area)}</span>${p.tags.map((tag) => `<span>${tag}</span>`).join("")}
         ${p.uncertain ? '<span class="pocket-am">待確認</span>' : ""}
         ${morning ? `<span class="pocket-am">${p.breakfast ? "有早餐" : "早上可吃"}</span>` : ""}</div>
-      <h4>${esc(p.name)}</h4><p>${esc(p.note)}</p>
+      <h4>${esc(p.name)}</h4>${statusLine(p)}<p>${esc(p.note)}</p>
       ${morning ? `<p class="pocket-hours">${icon("clock", 15)}${esc(morning)} ${ext(p.source, "查看來源")}</p>` : ""}
       </div><div class="actions">${ext(maps(p.query), icon("pin", 16) + "Google Maps", "go")}
       ${p.id.startsWith("ramen-") ? `<a href="#${p.id}">拉麵攻略</a>` : ""}${bookmark}</div>
@@ -348,7 +395,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         ? `<p class="pocket-notice">範圍含${esc(region.join("、"))}</p>`
         : "";
     if (!count)
-      return `<div class="empty"><h3>${regionLabel}找不到符合的地點</h3>${coverage}<div class="actions">${region ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
+      return `<div class="empty"><h3 role="status">${regionLabel}${onlyOpen ? "目前沒有符合的營業中店家" : "找不到符合的地點"}</h3>${coverage}<div class="actions">${onlyOpen ? '<button class="go" data-pocket="anyTime">不限營業狀態</button>' : ""}${region ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
     const scopeLabel = regionLabel || "全部地區";
     const titles = distances
       ? ["離我最近", "", "", "尚無法計算距離"]
@@ -366,10 +413,10 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         : nearby
           ? `行程同區與鄰近街區 · ${nearby} 筆`
           : "附近沒有符合的推薦，以下列出可查詢的地點";
-    return `<p class="pocket-count" role="status">${summary}　共 ${count} 筆</p>${coverage}
+    return `<p class="pocket-count" role="status">${summary}　${onlyOpen ? "營業中 " : "共 "}${count} 筆</p>${coverage}
       ${
         type === "早餐" || matches.some((p) => p.breakfast || p.morning)
-          ? '<p class="pocket-notice">「有早餐」提供早餐菜單，「早上可吃」是早開的店。跨年營業時間請再確認。</p>'
+          ? '<p class="pocket-notice">「有早餐」提供早餐菜單，「早上可吃」是早開的店。</p>'
           : ""
       }
       ${groups
@@ -402,6 +449,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       .join("");
   }
   function page() {
+    updateClock(false);
     return `<div id="pocket">
       <div class="pocket-scope">
         <label>行程日期<select id="pocketDay" aria-label="選擇優先顯示的行程日期"><option disabled hidden value="" ${scope === "trip" ? "" : "selected"}>選擇行程日期</option>${dateOptions(scope === "trip" ? day : -1)}</select></label>
@@ -413,10 +461,16 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       </div>
       <div class="pocket-types" id="pocketMore" ${expanded ? "" : "hidden"}>${moreTypes.map(chip).join("")}</div>
       <input id="pocketSearch" type="search" aria-label="搜尋口袋名單" placeholder="搜尋店名、地區或想吃的料理" value="${esc(query)}">
+      <div class="pocket-now">
+        <button type="button" data-pocket="open" aria-pressed="${onlyOpen}" aria-controls="pocketResults">只看營業中</button>
+        <span>日本時間 <span id="pocketClock">${clock.text}</span></span>
+      </div>
+      <p class="pocket-notice">依日本時間推算。未查到跨年公告時採一般時段，店休、最後點餐與售完情形請再確認。</p>
       <div id="pocketResults">${results()}</div>
     </div>`;
   }
   function refresh() {
+    $('[data-pocket="open"]').setAttribute("aria-pressed", onlyOpen);
     $("#pocketLocation").innerHTML = locationControls();
     $("#pocketResults").innerHTML = results();
     $("#pocketDay").value = scope === "trip" ? day : "";
@@ -431,6 +485,8 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === type));
   }
   function start() {
+    document.addEventListener("visibilitychange", updateClock);
+    window.addEventListener("pageshow", updateClock);
     main.addEventListener(
       "error",
       ({ target }) => {
@@ -462,6 +518,12 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       const b = e.target.closest("[data-pocket]");
       if (!b) return;
       switch (b.dataset.pocket) {
+        case "open":
+          onlyOpen = !onlyOpen;
+          break;
+        case "anyTime":
+          onlyOpen = false;
+          break;
         case "locate":
           return locate();
         case "stop":
@@ -476,6 +538,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
           if (distances) previousScope = scope;
           break;
         case "reset":
+          onlyOpen = false;
           clearLocation();
           scope = "trip";
           type = "全部";
