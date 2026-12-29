@@ -49,9 +49,6 @@ assert.equal(at("arrival", "08:20").stops.at(-1), "淺草橋");
 assert.equal(at("fuji", "07:30").arr, "09:28");
 assert.ok(ttTrains("gotoku").every((t) => t.pass === (t.type !== "各站停車")));
 assert.ok(ttTrains("asback").every((t) => t.pass === (t.type === "機場快特")));
-assert.ok(
-  ttTrains("mm").every(
-    (t) => t.stops.includes("新高島") === (t.type === "各站停車"),
-  ),
-);
+assert.equal(at("yok", "09:44").stops.at(-1), "橫濱");
+assert.equal(at("kam", "12:24").stops[0], "橫濱");
 console.log(count, "OK");

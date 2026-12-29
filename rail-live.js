@@ -41,8 +41,6 @@ const railLive = (() => {
     fujiback: [38, 42, 151],
     shback: [40],
     yok: [61, 29],
-    mm: [401],
-    mmback: [401],
     kam: [29],
     en: [148],
     enback: [148],

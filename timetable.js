@@ -2,7 +2,7 @@
 const railDays = [
   ["arrival", "bakuro", "akiba", "akback", "asakusa", "tx", "asback", "txback"],
   ["shinjuku", "fuji", "fujiback", "shback"],
-  ["yok", "mm", "mmback", "kam", "en", "enback", "kamhome"],
+  ["yok", "kam", "en", "enback", "kamhome"],
   ["meiji", "harajuku", "shibuya", "shiback", "yoback"],
   ["cat", "gotoku", "ginza", "metro", "tokyo", "ginback", "home"],
   ["departure", "toTokyo"],
@@ -88,20 +88,6 @@ const legs = {
     "09:20",
     "yok",
     "行程選 09:44 逗子行，約 10:20 到橫濱。經東京站後同一班車改行橫須賀線。",
-  ],
-  mm: [
-    "MM",
-    "10:25",
-    "yok",
-    "出 JR 閘門，往地下港未來線。急行、特急也停港未來，會跳過新高島。",
-    "https://www.mm21railway.co.jp/station/yokohama/yokohama_wy.html",
-  ],
-  mmback: [
-    "MM",
-    "11:35",
-    "kam",
-    "預留步行和轉乘時間，目標是 JR 橫濱站 9 號月台 12:24 的逗子行。",
-    "https://www.mm21railway.co.jp/station/minatomirai/minatomirai_wy.html",
   ],
   kam: [
     "Y",
