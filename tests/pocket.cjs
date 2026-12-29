@@ -124,31 +124,43 @@ dispatch("input", { id: "pocketSearch", value: "鴨to蔥" });
 assert.equal(titles(output.innerHTML).length, 1);
 assert.equal(titles(click("reset")).length, 102);
 const options = html.match(/<select id="pocketArea"[^>]*>(.*?)<\/select>/)[1];
-const areas = [...new Set(data.map((p) => p.area))];
-assert.deepEqual(
-  Array.from(options.matchAll(/value="([^"]+)"/g), (m) => m[1]),
-  ["trip", "all", ...areas],
-);
-for (const name of areas) {
-  const results = area(name);
-  const expected = data.filter((p) => p.area === name);
-  assert.equal(titles(results).length, expected.length);
-  for (const p of expected)
-    assert.ok(results.includes('data-save="' + p.id + '"'));
+const regions = Array.from(options.matchAll(/value="([^"]+)"/g), (m) => m[1]);
+assert.deepEqual(regions.slice(0, 2), ["trip", "all"]);
+assert.equal(regions.length, 12);
+const seen = [];
+for (const region of regions.slice(2)) {
+  const results = area(region);
+  assert.ok(titles(results).length > 0);
+  seen.push(
+    ...Array.from(results.matchAll(/data-save="([^"]+)"/g), (m) => m[1]),
+  );
 }
-area("銀座");
+assert.deepEqual(seen.sort(), Array.from(data, (p) => p.id).sort());
+const east = area("淺草・兩國");
+assert.equal(titles(east).length, 25);
+assert.match(east, /class="pocket-area">田原町</);
+assert.doesNotMatch(east, /class="pocket-area">淺草橋</);
+assert.match(area("上野・秋葉原"), /class="pocket-area">淺草橋</);
+area("澀谷・原宿");
+dispatch("input", { id: "pocketSearch", value: "表參道" });
+assert.match(output.innerHTML, /tonkatsu.jp/);
+dispatch("input", { id: "pocketSearch", value: "" });
+area("銀座・東京站");
 assert.deepEqual(type("燒肉"), ["にくTATSU 銀座店"]);
-assert.equal(titles(area("鎌倉")).length, 0);
+assert.equal(titles(area("橫濱・鎌倉")).length, 0);
 assert.match(output.innerHTML, /改看全部地區/);
 assert.equal(titles(click("widen")).length, 4);
 type("拉麵");
 dispatch("input", { id: "pocketSearch", value: "AFURI" });
-assert.deepEqual(titles(area("橫濱")), ["AFURI 橫濱 JOINUS"]);
-assert.match(ui.page(), /value="橫濱" selected/);
+assert.deepEqual(titles(area("橫濱・鎌倉")), [
+  "AFURI 橫濱 JOINUS",
+  "AFURI 橫濱 Landmark Tower",
+]);
+assert.match(ui.page(), /value="橫濱・鎌倉" selected/);
 assert.equal(titles(area("all")).length, 4);
-area("東京車站");
+area("銀座・東京站");
 assert.equal(titles(click("reset")).length, 102);
-area("淺草");
+area("淺草・兩國");
 date(4);
 assert.equal(type("早餐")[0], "DEPOT");
 ui.route("saved");

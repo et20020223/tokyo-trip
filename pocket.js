@@ -13,7 +13,42 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   const moreTypes = [...new Set(pocketPlaces.flatMap((p) => p.tags))].filter(
     (t) => !mainTypes.includes(t),
   );
-  const areaNames = [...new Set(pocketPlaces.map((p) => p.area))];
+  // Only the dropdown groups districts. Keep exact neighborhoods for the itinerary and bookmarks.
+  const regionGroups = [
+    ["淺草・兩國", ["淺草", "田原町", "東駒形", "三之輪", "錦糸町", "兩國"]],
+    ["上野・秋葉原", ["上野", "御徒町", "谷中", "日暮里", "秋葉原", "淺草橋"]],
+    ["澀谷・原宿", ["澀谷", "原宿", "表參道", "青山", "惠比壽", "中目黑"]],
+    [
+      "銀座・東京站",
+      ["銀座", "東京車站", "丸之內", "日本橋", "有樂町", "六本木", "東麻布"],
+    ],
+    [
+      "新宿・池袋",
+      [
+        "新宿",
+        "新宿御苑",
+        "新大久保",
+        "池袋",
+        "高田馬場",
+        "落合",
+        "東高圓寺",
+        "荻窪",
+      ],
+    ],
+    ["御茶水・市谷", ["御茶之水", "神保町", "後樂園", "市谷"]],
+    ["世田谷", ["豪德寺"]],
+    ["橫濱・鎌倉", ["橫濱", "港未來", "鎌倉", "長谷", "江之島"]],
+    ["富士山周邊", ["富士宮"]],
+    ["多家分店", ["多家分店"]],
+  ];
+  const regions = new Map();
+  const ungrouped = new Set(pocketPlaces.map((p) => p.area));
+  for (const [name, districts] of regionGroups) {
+    const listed = districts.filter((d) => ungrouped.has(d));
+    if (listed.length) regions.set(name, listed);
+    for (const district of listed) ungrouped.delete(district);
+  }
+  if (ungrouped.size) regions.set("其他地區", [...ungrouped]);
   const neighbors = {
     淺草: ["田原町", "東駒形"],
     淺草橋: ["秋葉原", "兩國"],
@@ -95,9 +130,6 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       source: p.source || "",
     };
   }
-  function selectedArea() {
-    return scope !== "trip" && scope !== "all" ? scope : "";
-  }
   function filter(rows) {
     const districts = new Set(areas[day].map(norm));
     for (const { details: d } of rows)
@@ -110,9 +142,9 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     );
     const words = query.trim().split(/\s+/).map(norm);
     const groups = [[], [], [], []];
-    const district = selectedArea();
+    const region = regions.get(scope);
     for (const p of pocketPlaces) {
-      if (district && p.area !== district) continue;
+      if (region && !region.includes(p.area)) continue;
       if (
         type === "早餐"
           ? !(p.breakfast || p.morning)
@@ -181,10 +213,15 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     const groups = filter(rows);
     const matches = groups.flat();
     const count = matches.length;
-    const district = esc(selectedArea());
+    const region = regions.get(scope);
+    const regionLabel = region ? esc(scope) : "";
+    const coverage =
+      region && (region.length > 1 || region[0] !== scope)
+        ? `<p class="pocket-notice">範圍含${esc(region.join("、"))}</p>`
+        : "";
     if (!count)
-      return `<div class="empty"><h3>${district}找不到符合的地點</h3><div class="actions">${district ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
-    const scopeLabel = district || "全部地區";
+      return `<div class="empty"><h3>${regionLabel}找不到符合的地點</h3>${coverage}<div class="actions">${region ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
+    const scopeLabel = regionLabel || "全部地區";
     const titles = [
       "當天行程同區",
       "鄰近街區",
@@ -198,7 +235,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         : nearby
           ? `行程同區與鄰近街區 · ${nearby} 筆`
           : "附近沒有符合的推薦，以下列出可查詢的地點";
-    return `<p class="pocket-count" role="status">${summary}　共 ${count} 筆</p>
+    return `<p class="pocket-count" role="status">${summary}　共 ${count} 筆</p>${coverage}
       ${
         type === "早餐" || matches.some((p) => p.breakfast || p.morning)
           ? '<p class="pocket-notice">「有早餐」提供早餐菜單，「早上可吃」是早開的店。跨年營業時間請再確認。</p>'
@@ -225,7 +262,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     return [
       ["trip", "行程優先"],
       ["all", "全部地區"],
-      ...areaNames.map((name) => [name, name]),
+      ...Array.from(regions.keys(), (name) => [name, name]),
     ]
       .map(
         ([value, label]) =>
