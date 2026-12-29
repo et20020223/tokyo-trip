@@ -97,6 +97,105 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     type = "全部",
     query = "",
     expanded = false;
+  // Keep only calculated distances in memory. No continuous tracking or location storage.
+  let distances = null,
+    locating = false,
+    geoMessage = "",
+    requestId = 0,
+    previousScope = "trip";
+  function distanceMeters(latitude, longitude, [lat, lon]) {
+    const rad = Math.PI / 180;
+    const a =
+      Math.sin(((lat - latitude) * rad) / 2) ** 2 +
+      Math.cos(latitude * rad) *
+        Math.cos(lat * rad) *
+        Math.sin(((lon - longitude) * rad) / 2) ** 2;
+    return 12742000 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+  function metersText(m) {
+    if (m < 10) return "10 公尺內";
+    if (m < 995) return "約 " + Math.round(m / 10) * 10 + " 公尺";
+    return "約 " + (m / 1000).toFixed(m < 100000 ? 1 : 0) + " 公里";
+  }
+  function clearLocation() {
+    requestId++;
+    distances = null;
+    locating = false;
+    geoMessage = "";
+  }
+  function locationControls() {
+    return `<div class="pocket-locate">
+      <button type="button" data-pocket="locate" class="go" ${locating ? "disabled" : ""}>${icon("pin", 17)}${locating ? "定位中…" : distances ? "更新定位" : "離我最近"}</button>
+      ${distances || locating ? `<button type="button" data-pocket="stop">${locating ? "取消定位" : "關閉距離排序"}</button>` : ""}
+      <span role="status">${esc(geoMessage || "定位一次，依直線距離排序")}</span>
+    </div>`;
+  }
+  function locate() {
+    if (locating) return;
+    const ticket = ++requestId;
+    const fail = (error) => {
+      if (!active || ticket !== requestId) return;
+      locating = false;
+      geoMessage =
+        {
+          1: "未取得定位權限，請在瀏覽器或裝置設定中允許定位。",
+          3: "定位逾時，請移到訊號較好的地方再試。",
+        }[error?.code] || "無法取得位置，請確認定位服務已開啟。";
+      if (distances) geoMessage += "目前仍顯示上次的距離。";
+      refresh();
+    };
+    locating = true;
+    geoMessage = "正在取得目前位置…";
+    $("#pocketLocation").innerHTML = locationControls();
+    try {
+      if (!navigator.geolocation) return fail();
+      navigator.geolocation.getCurrentPosition(
+        ({ coords, timestamp }) => {
+          if (!active || ticket !== requestId) return;
+          const { latitude, longitude, accuracy } = coords;
+          if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180
+          )
+            return fail();
+          if (!distances) previousScope = scope;
+          if (scope === "trip") scope = "all";
+          distances = new Map();
+          for (const [id, place] of Object.entries(pocketInfo)) {
+            if (place.point)
+              distances.set(
+                id,
+                distanceMeters(latitude, longitude, place.point),
+              );
+          }
+          locating = false;
+          const time = new Date(timestamp || Date.now()).toLocaleTimeString(
+            "zh-TW",
+            {
+              timeZone: "Asia/Tokyo",
+              hourCycle: "h23",
+              hour: "2-digit",
+              minute: "2-digit",
+            },
+          );
+          geoMessage =
+            "東京 " +
+            time +
+            " 定位 · 直線距離" +
+            (Number.isFinite(accuracy)
+              ? " · 精度約 " + Math.ceil(accuracy) + " 公尺"
+              : "");
+          refresh();
+        },
+        fail,
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      );
+    } catch (error) {
+      fail(error);
+    }
+  }
   function defaultDay(now = new Date()) {
     const date = new Date(now.getTime() + 9 * 3600000)
       .toISOString()
@@ -108,6 +207,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     return today >= 0 ? today : current;
   }
   function route(hash) {
+    clearLocation();
     active = /^pocket(?:-[1-6])?$/.test(hash);
     if (!active) return;
     day = hash === "pocket" ? defaultDay() : Number(hash.slice(-1)) - 1;
@@ -126,6 +226,9 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       area: p.area,
       category,
       map: maps(p.query),
+      ...(pocketInfo[id]?.point && !p.uncertain && !pocketInfo[id].approx
+        ? { point: pocketInfo[id].point }
+        : {}),
       notes: [p.note, p.breakfast || p.morning].filter(Boolean).join(" "),
       source: p.source || "",
     };
@@ -152,6 +255,10 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       )
         continue;
       if (!words.every((word) => index.get(p.id).includes(word))) continue;
+      if (distances) {
+        groups[distances.has(p.id) ? 0 : 3].push(p);
+        continue;
+      }
       const area = norm(p.area);
       const checkFirst =
         p.uncertain ||
@@ -167,10 +274,30 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
               : 2;
       groups[rank].push(p);
     }
-    if (type === "早餐")
+    if (distances)
+      groups[0].sort((a, b) => distances.get(a.id) - distances.get(b.id));
+    else if (type === "早餐")
       for (const group of groups)
         group.sort((a, b) => Number(!!b.breakfast) - Number(!!a.breakfast));
     return groups;
+  }
+  function thumbnail(p) {
+    const info = pocketInfo[p.id];
+    if (!info?.photo) return "";
+    const label = info.kind || "圖片來源";
+    const caption = esc(info.credit);
+    return `<figure class="pocket-figure"><a class="pocket-photo" href="${esc(info.source)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.name)} · ${label} · ${caption}">
+      <span>查看圖源 ↗</span>
+      <img src="${esc(info.photo)}" alt="${esc(p.name)}${info.kind || "代表圖"}" width="128" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      ${info.kind ? `<strong>${info.kind}</strong>` : ""}
+    </a><figcaption>${ext(esc(info.source), caption)}</figcaption></figure>`;
+  }
+  function distanceLabel(p) {
+    if (!distances) return "";
+    if (!distances.has(p.id))
+      return `<span>${p.area === "多家分店" ? "請先選分店" : "位置待確認"}</span>`;
+    const ref = pocketInfo[p.id].approx || (p.uncertain ? "同名店" : "");
+    return `<span class="pocket-distance">${icon("pin", 14)}${ref ? ref + " " : ""}${metersText(distances.get(p.id))}</span>`;
   }
   function card(p, savedRow) {
     const d = savedRow?.details;
@@ -198,12 +325,13 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         icon("bookmark", 16) +
         "收藏</button>";
     return `<div class="pocket-card">
-      <div class="wish-tags"><span class="pocket-area">${esc(p.area)}</span>${p.tags.map((tag) => `<span>${tag}</span>`).join("")}
+      ${thumbnail(p)}<div class="pocket-details">
+      <div class="wish-tags">${distanceLabel(p)}<span class="pocket-area">${esc(p.area)}</span>${p.tags.map((tag) => `<span>${tag}</span>`).join("")}
         ${p.uncertain ? '<span class="pocket-am">待確認</span>' : ""}
         ${morning ? `<span class="pocket-am">${p.breakfast ? "有早餐" : "早上可吃"}</span>` : ""}</div>
       <h4>${esc(p.name)}</h4><p>${esc(p.note)}</p>
       ${morning ? `<p class="pocket-hours">${icon("clock", 15)}${esc(morning)} ${ext(p.source, "查看來源")}</p>` : ""}
-      <div class="actions">${ext(maps(p.query), icon("pin", 16) + "Google Maps", "go")}
+      </div><div class="actions">${ext(maps(p.query), icon("pin", 16) + "Google Maps", "go")}
       ${p.id.startsWith("ramen-") ? `<a href="#${p.id}">拉麵攻略</a>` : ""}${bookmark}</div>
     </div>`;
   }
@@ -222,15 +350,18 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     if (!count)
       return `<div class="empty"><h3>${regionLabel}找不到符合的地點</h3>${coverage}<div class="actions">${region ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
     const scopeLabel = regionLabel || "全部地區";
-    const titles = [
-      "當天行程同區",
-      "鄰近街區",
-      scope === "trip" ? "其他地區與分店" : scopeLabel,
-      "出發前先核對",
-    ];
+    const titles = distances
+      ? ["離我最近", "", "", "尚無法計算距離"]
+      : [
+          "當天行程同區",
+          "鄰近街區",
+          scope === "trip" ? "其他地區與分店" : scopeLabel,
+          "出發前先核對",
+        ];
     const nearby = groups[0].length + groups[1].length;
-    const summary =
-      scope !== "trip"
+    const summary = distances
+      ? scopeLabel + " · 由近到遠"
+      : scope !== "trip"
         ? scopeLabel
         : nearby
           ? `行程同區與鄰近街區 · ${nearby} 筆`
@@ -276,6 +407,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         <label>行程日期<select id="pocketDay" aria-label="選擇優先顯示的行程日期"><option disabled hidden value="" ${scope === "trip" ? "" : "selected"}>選擇行程日期</option>${dateOptions(scope === "trip" ? day : -1)}</select></label>
         <label>地區<select id="pocketArea" aria-label="篩選口袋名單地區">${areaOptions()}</select></label>
       </div>
+      <div id="pocketLocation">${locationControls()}</div>
       <div class="pocket-types" role="group" aria-label="快速篩選">
         ${mainTypes.map(chip).join("")}<button class="${!expanded && !mainTypes.includes(type) ? "pocket-selected" : ""}" data-pocket="more" aria-expanded="${expanded}" aria-controls="pocketMore">${moreLabel()}</button>
       </div>
@@ -285,6 +417,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     </div>`;
   }
   function refresh() {
+    $("#pocketLocation").innerHTML = locationControls();
     $("#pocketResults").innerHTML = results();
     $("#pocketDay").value = scope === "trip" ? day : "";
     $("#pocketArea").value = scope;
@@ -298,6 +431,13 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === type));
   }
   function start() {
+    main.addEventListener(
+      "error",
+      ({ target }) => {
+        if (target.matches?.(".pocket-photo img")) target.hidden = true;
+      },
+      true,
+    );
     main.addEventListener("input", ({ target }) => {
       if (target.id !== "pocketSearch") return;
       query = target.value;
@@ -306,10 +446,13 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     main.addEventListener("change", ({ target }) => {
       if (target.id === "pocketArea") {
         scope = target.value;
+        if (scope === "trip") clearLocation();
+        else if (distances) previousScope = scope;
         refresh();
         return;
       }
       if (target.id !== "pocketDay") return;
+      clearLocation();
       scope = "trip";
       day = Number(target.value);
       history.replaceState(null, "", "#pocket-" + (day + 1));
@@ -319,13 +462,21 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       const b = e.target.closest("[data-pocket]");
       if (!b) return;
       switch (b.dataset.pocket) {
+        case "locate":
+          return locate();
+        case "stop":
+          if (distances) scope = previousScope;
+          clearLocation();
+          break;
         case "type":
           type = b.dataset.kind;
           break;
         case "widen":
           scope = "all";
+          if (distances) previousScope = scope;
           break;
         case "reset":
+          clearLocation();
           scope = "trip";
           type = "全部";
           query = $("#pocketSearch").value = "";

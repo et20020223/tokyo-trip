@@ -52,6 +52,7 @@ for (const f of [
   "map-import",
   "trip-map",
   "pocket-places",
+  "pocket-info",
   "pocket",
   "wishlist",
 ])
@@ -163,8 +164,94 @@ assert.equal(titles(click("reset")).length, 102);
 area("淺草・兩國");
 date(4);
 assert.equal(type("早餐")[0], "DEPOT");
+// Location is opt-in. Test the full set, not only a short list near one stop.
+const info = run("pocketInfo");
+assert.equal(Object.keys(info).length, data.length);
+assert.equal(
+  new Set(Object.values(info).map((x) => x.photo)).size,
+  data.length,
+);
+const withPoint = [];
+for (const p of data) {
+  const m = info[p.id];
+  for (const v of [m.photo, m.source])
+    assert.equal(new URL(v).protocol, "https:");
+  assert.ok(m.credit);
+  if (m.point) {
+    const [lat, lon] = m.point;
+    assert.ok(lat > 35 && lat < 36 && lon > 138 && lon < 140);
+    withPoint.push(p.id);
+  } else assert.ok(p.uncertain || p.area === "多家分店");
+}
+assert.equal(withPoint.length, 97);
+assert.equal((html.match(/loading="lazy"/g) || []).length, data.length);
+let onPosition,
+  onError,
+  requests = 0;
+context.navigator.geolocation = {
+  getCurrentPosition(yes, no, options) {
+    requests++;
+    onPosition = yes;
+    onError = no;
+    assert.equal(options.maximumAge, 0);
+  },
+};
+const position = ([latitude, longitude]) =>
+  onPosition({
+    coords: { latitude, longitude, accuracy: 9 },
+    timestamp: Date.parse("2027-01-03T17:00:00Z"),
+  });
+type("全部");
+date(3);
+assert.equal(requests, 0);
+click("locate");
+assert.equal(requests, 1);
+position(info["pocket-yamano"].point);
+assert.match(titles(output.innerHTML)[0], /Yamano/);
+assert.match(output.innerHTML, /10 公尺內/);
+assert.match(ui.page(), /精度約 9 公尺/);
+const sortedIds = () =>
+  Array.from(output.innerHTML.matchAll(/data-save="([^"]+)"/g), (m) => m[1]);
+const ids = sortedIds();
+assert.equal(ids.length, 102);
+assert.ok(ids.slice(97).every((id) => !info[id].point));
+const distances = Array.from(
+  output.innerHTML.matchAll(
+    /class="pocket-distance">[^<]*?(\d+(?:\.\d+)?) (公尺|公里)/g,
+  ),
+  (m) => Number(m[1]) * (m[2] === "公里" ? 1000 : 1),
+);
+assert.equal(distances.length, 97);
+assert.deepEqual(
+  distances,
+  [...distances].sort((a, b) => a - b),
+);
+assert.match(type("燒肉")[0], /Yamano/);
+click("locate");
+position(info["pocket-nikutatsu"].point);
+assert.match(titles(output.innerHTML)[0], /にくTATSU/);
+assert.match(area("上野・秋葉原"), /Yamano/);
+assert.equal(titles(output.innerHTML).length, 1);
+click("stop");
+assert.doesNotMatch(output.innerHTML, /pocket-distance/);
+assert.match(ui.page(), /value="上野・秋葉原" selected/);
+click("locate");
+onError({ code: 1 });
+assert.match(ui.page(), /未取得定位權限/);
+click("locate");
+onError({ code: 3 });
+assert.match(ui.page(), /定位逾時/);
+click("locate");
+click("stop");
+position([35, 139]);
+assert.doesNotMatch(ui.page(), /pocket-distance/);
+click("locate");
+ui.route("saved");
+position([35, 139]);
+ui.route("pocket-1");
+assert.doesNotMatch(ui.page(), /pocket-distance/);
 ui.route("saved");
 assert.equal(ui.onPocket(), false);
 console.log(
-  "Pocket guide: Tokyo date, 102 entries, branch links, filters and itinerary districts passed",
+  "Pocket guide: Tokyo date, 102 entries, image sources, districts, geolocation and distance sorting passed",
 );

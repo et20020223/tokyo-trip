@@ -272,11 +272,11 @@ const pocketPlaces = (() => {
   );
   add(
     "suzu",
-    "SUZU CAFE 澀谷",
+    "SUZU CAFE 澀谷神南店",
     "澀谷",
     "咖啡廳 甜點",
-    "逛街中途坐下喝咖啡，先選澀谷分店。",
-    "SUZU CAFE 渋谷",
+    "逛街中途坐下喝咖啡，以神南店為參考。",
+    "SUZU CAFE jinnan 神南",
     "SUZUCAFE Shibuya",
   );
   add(
@@ -345,12 +345,12 @@ const pocketPlaces = (() => {
   );
   add(
     "nakayoshi",
-    "土鍋炊ごはんなかよし 惠比壽西店",
+    "土鍋炊ごはんなかよし 惠比壽本店",
     "惠比壽",
     "定食",
     "土鍋白飯配家常定食。",
-    "土鍋炊ごはん なかよし 恵比寿西店",
-    "Nakayoshi Ebisu",
+    "土鍋炊ごはん なかよし 本店 恵比寿西1-8-2",
+    "Nakayoshi Ebisu 惠比壽西店",
   );
   add(
     "torinaka",
@@ -362,11 +362,11 @@ const pocketPlaces = (() => {
   );
   add(
     "shibuya-gyoza",
-    "渋谷餃子",
+    "渋谷餃子 澀谷本店",
     "澀谷",
     "餃子",
     "逛完街想簡單吃一盤煎餃。",
-    "渋谷餃子 渋谷",
+    "渋谷餃子 渋谷本店",
     "Shibuya Gyoza",
   );
   add(
@@ -380,11 +380,11 @@ const pocketPlaces = (() => {
   );
   add(
     "akira",
-    "とんかつ 檍 澀谷店",
+    "とんかつ あきら 澀谷店",
     "澀谷",
     "炸豬排",
-    "林 SPF 豬肉炸豬排。",
-    "とんかつ 檍 渋谷店",
+    "以道玄坂的 Tonkatsu Akira 為準，原記「檍」為另一家店。",
+    "とんかつ あきら 道玄坂2-20-3",
     "Tonkatsu Akira Shibuya Aoki",
   );
   add(
@@ -621,8 +621,10 @@ const pocketPlaces = (() => {
     "Kuchibashi Modern",
     "日暮里",
     "串燒 居酒屋",
-    "日暮里燒鳥居酒屋。",
+    "原記日暮里燒鳥居酒屋，尚未確認東京分店。",
     "Kuchibashi Modern 日暮里 焼鳥",
+    "",
+    { uncertain: true },
   );
   add(
     "honda",
