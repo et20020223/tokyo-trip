@@ -14,9 +14,21 @@
 .pocket-scope,
 .pocket-types {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.6fr) minmax(108px, 1fr);
   gap: 8px;
   margin-bottom: 10px;
+}
+.pocket-scope label {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.pocket-scope select {
+  display: block;
+  margin-top: 4px;
+}
+#pocket .empty .actions {
+  justify-content: center;
 }
 .pocket-types {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -51,7 +63,8 @@
 }
 #pocket [aria-pressed="true"],
 #pocket [data-pocket].pocket-selected,
-#pocket .pocket-scope select:has(option:checked:not(:disabled)) {
+#pocket #pocketDay:has(option:checked:not(:disabled)),
+#pocket #pocketArea:has(option:checked:not([value="trip"])) {
   background: var(--blue);
   color: white;
   border-color: var(--blue);

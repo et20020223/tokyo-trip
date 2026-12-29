@@ -13,6 +13,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   const moreTypes = [...new Set(pocketPlaces.flatMap((p) => p.tags))].filter(
     (t) => !mainTypes.includes(t),
   );
+  const areaNames = [...new Set(pocketPlaces.map((p) => p.area))];
   const neighbors = {
     淺草: ["田原町", "東駒形"],
     淺草橋: ["秋葉原", "兩國"],
@@ -57,7 +58,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   );
   let day = 0,
     active = false,
-    all = false,
+    scope = "trip",
     type = "全部",
     query = "",
     expanded = false;
@@ -75,7 +76,7 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     active = /^pocket(?:-[1-6])?$/.test(hash);
     if (!active) return;
     day = hash === "pocket" ? defaultDay() : Number(hash.slice(-1)) - 1;
-    all = false;
+    scope = "trip";
   }
   function preset(id) {
     const p = pocketPlaces.find((x) => x.id === id);
@@ -94,6 +95,9 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       source: p.source || "",
     };
   }
+  function selectedArea() {
+    return scope !== "trip" && scope !== "all" ? scope : "";
+  }
   function filter(rows) {
     const districts = new Set(areas[day].map(norm));
     for (const { details: d } of rows)
@@ -106,7 +110,9 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     );
     const words = query.trim().split(/\s+/).map(norm);
     const groups = [[], [], [], []];
+    const district = selectedArea();
     for (const p of pocketPlaces) {
+      if (district && p.area !== district) continue;
       if (
         type === "早餐"
           ? !(p.breakfast || p.morning)
@@ -116,10 +122,11 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       if (!words.every((word) => index.get(p.id).includes(word))) continue;
       const area = norm(p.area);
       const checkFirst =
-        p.uncertain || (!all && p.closedDates?.includes(days[day][0]));
+        p.uncertain ||
+        (scope === "trip" && p.closedDates?.includes(days[day][0]));
       const rank = checkFirst
         ? 3
-        : all
+        : scope !== "trip"
           ? 2
           : districts.has(area)
             ? 0
@@ -174,20 +181,23 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
     const groups = filter(rows);
     const matches = groups.flat();
     const count = matches.length;
+    const district = esc(selectedArea());
     if (!count)
-      return `<div class="empty"><h3>找不到符合的地點</h3><button class="go" data-pocket="reset">清除篩選</button></div>`;
+      return `<div class="empty"><h3>${district}找不到符合的地點</h3><div class="actions">${district ? '<button class="go" data-pocket="widen">改看全部地區</button>' : ""}<button class="go" data-pocket="reset">清除篩選</button></div></div>`;
+    const scopeLabel = district || "全部地區";
     const titles = [
       "當天行程同區",
       "鄰近街區",
-      all ? "全部地區" : "其他地區與分店",
+      scope === "trip" ? "其他地區與分店" : scopeLabel,
       "出發前先核對",
     ];
     const nearby = groups[0].length + groups[1].length;
-    const summary = all
-      ? "全部地區"
-      : nearby
-        ? `行程同區與鄰近街區 · ${nearby} 筆`
-        : "附近沒有符合的推薦，以下列出可查詢的地點";
+    const summary =
+      scope !== "trip"
+        ? scopeLabel
+        : nearby
+          ? `行程同區與鄰近街區 · ${nearby} 筆`
+          : "附近沒有符合的推薦，以下列出可查詢的地點";
     return `<p class="pocket-count" role="status">${summary}　共 ${count} 筆</p>
       ${
         type === "早餐" || matches.some((p) => p.breakfast || p.morning)
@@ -211,11 +221,23 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       icon("down", 14)
     );
   }
+  function areaOptions() {
+    return [
+      ["trip", "行程優先"],
+      ["all", "全部地區"],
+      ...areaNames.map((name) => [name, name]),
+    ]
+      .map(
+        ([value, label]) =>
+          `<option value="${esc(value)}" ${scope === value ? "selected" : ""}>${esc(label)}</option>`,
+      )
+      .join("");
+  }
   function page() {
     return `<div id="pocket">
       <div class="pocket-scope">
-        <select id="pocketDay" aria-label="選擇優先顯示的行程日期"><option disabled hidden value="" ${all ? "selected" : ""}>選擇行程日期</option>${dateOptions(all ? -1 : day)}</select>
-        <button data-pocket="scope" aria-pressed="${all}">全部地區</button>
+        <label>行程日期<select id="pocketDay" aria-label="選擇優先顯示的行程日期"><option disabled hidden value="" ${scope === "trip" ? "" : "selected"}>選擇行程日期</option>${dateOptions(scope === "trip" ? day : -1)}</select></label>
+        <label>地區<select id="pocketArea" aria-label="篩選口袋名單地區">${areaOptions()}</select></label>
       </div>
       <div class="pocket-types" role="group" aria-label="快速篩選">
         ${mainTypes.map(chip).join("")}<button class="${!expanded && !mainTypes.includes(type) ? "pocket-selected" : ""}" data-pocket="more" aria-expanded="${expanded}" aria-controls="pocketMore">${moreLabel()}</button>
@@ -227,13 +249,13 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   }
   function refresh() {
     $("#pocketResults").innerHTML = results();
-    $("#pocketDay").value = all ? "" : day;
+    $("#pocketDay").value = scope === "trip" ? day : "";
+    $("#pocketArea").value = scope;
     $('[data-pocket="more"]').innerHTML = moreLabel();
     $('[data-pocket="more"]').classList.toggle(
       "pocket-selected",
       !expanded && !mainTypes.includes(type),
     );
-    $('[data-pocket="scope"]').setAttribute("aria-pressed", all);
     document
       .querySelectorAll("[data-kind]")
       .forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === type));
@@ -245,8 +267,13 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       $("#pocketResults").innerHTML = results();
     });
     main.addEventListener("change", ({ target }) => {
+      if (target.id === "pocketArea") {
+        scope = target.value;
+        refresh();
+        return;
+      }
       if (target.id !== "pocketDay") return;
-      all = false;
+      scope = "trip";
       day = Number(target.value);
       history.replaceState(null, "", "#pocket-" + (day + 1));
       refresh();
@@ -258,10 +285,11 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
         case "type":
           type = b.dataset.kind;
           break;
-        case "scope":
-          all = !all;
+        case "widen":
+          scope = "all";
           break;
         case "reset":
+          scope = "trip";
           type = "全部";
           query = $("#pocketSearch").value = "";
           break;

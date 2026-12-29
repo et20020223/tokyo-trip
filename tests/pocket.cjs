@@ -80,6 +80,10 @@ function click(pocket, kind) {
 const titles = (s) => Array.from(s.matchAll(/<h4>(.*?)<\/h4>/g), (m) => m[1]);
 const type = (kind) => titles(click("type", kind));
 const date = (value) => dispatch("change", { id: "pocketDay", value });
+const area = (value) => {
+  dispatch("change", { id: "pocketArea", value });
+  return output.innerHTML;
+};
 ui.route("pocket");
 assert.equal(ui.onPocket(), true);
 const html = ui.page();
@@ -101,7 +105,7 @@ date(2);
 assert.match(type("拉麵")[0], /JOINUS/);
 assert.match(output.innerHTML, /鎌倉店/);
 assert.equal(type("咖啡廳")[0], "八十八 鎌倉");
-assert.match(click("scope"), /全部地區/);
+assert.match(area("all"), /全部地區/);
 assert.ok(titles(output.innerHTML).every((n) => !n.includes("拉麵")));
 date(3);
 assert.match(type("炸豬排")[0], /澀谷/);
@@ -119,6 +123,34 @@ assert.equal(titles(output.innerHTML).length, 4);
 dispatch("input", { id: "pocketSearch", value: "鴨to蔥" });
 assert.equal(titles(output.innerHTML).length, 1);
 assert.equal(titles(click("reset")).length, 102);
+const options = html.match(/<select id="pocketArea"[^>]*>(.*?)<\/select>/)[1];
+const areas = [...new Set(data.map((p) => p.area))];
+assert.deepEqual(
+  Array.from(options.matchAll(/value="([^"]+)"/g), (m) => m[1]),
+  ["trip", "all", ...areas],
+);
+for (const name of areas) {
+  const results = area(name);
+  const expected = data.filter((p) => p.area === name);
+  assert.equal(titles(results).length, expected.length);
+  for (const p of expected)
+    assert.ok(results.includes('data-save="' + p.id + '"'));
+}
+area("銀座");
+assert.deepEqual(type("燒肉"), ["にくTATSU 銀座店"]);
+assert.equal(titles(area("鎌倉")).length, 0);
+assert.match(output.innerHTML, /改看全部地區/);
+assert.equal(titles(click("widen")).length, 4);
+type("拉麵");
+dispatch("input", { id: "pocketSearch", value: "AFURI" });
+assert.deepEqual(titles(area("橫濱")), ["AFURI 橫濱 JOINUS"]);
+assert.match(ui.page(), /value="橫濱" selected/);
+assert.equal(titles(area("all")).length, 4);
+area("東京車站");
+assert.equal(titles(click("reset")).length, 102);
+area("淺草");
+date(4);
+assert.equal(type("早餐")[0], "DEPOT");
 ui.route("saved");
 assert.equal(ui.onPocket(), false);
 console.log(
