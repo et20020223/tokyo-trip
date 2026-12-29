@@ -1,6 +1,6 @@
 // Only static files from this project belong here. Never cache auth or API calls.
 const namePrefix = "tokyo-trip-shell-";
-const version = namePrefix + "23";
+const version = namePrefix + "24";
 const shell = [
   "index.html",
   "privacy.html",
@@ -38,6 +38,9 @@ const shell = [
   "trip-map.js",
   "trip-map.css",
   "wishlist.js",
+  "pocket-places.js",
+  "pocket.js",
+  "pocket.css",
 ];
 const files = new Set(
   shell.map((f) => new URL(f, self.registration.scope).pathname),

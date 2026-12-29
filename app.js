@@ -110,6 +110,7 @@ function itinerary() {
   return `<div class="columns"><section><div class="dayheading"><span>DAY ${num(current)}</span><h2>${heading}</h2>${ext(url, icon("map", 17) + "當日地圖", "mapBtn")}</div>
  ${railLive.day(current)}
  ${timetableLink(current)}
+ <a class="ttLink pocket-link" href="#pocket-${current + 1}">${icon("bowl")}<b>口袋名單</b><span>找附近吃喝、景點</span>${icon("right", 16)}</a>
  ${wishlist.nearby(current)}
  <ol>${timeline.map((entry) => entry.html).join("")}</ol>
  <div class="footnav">${current ? '<a href="#day-' + current + '">← 前一天</a>' : ""}${current < 5 ? '<a href="#day-' + (current + 2) + '">下一天　' + days[current + 1][2] + " →</a>" : ""}</div></section>${sidebar()}</div>`;
@@ -159,7 +160,7 @@ function render() {
     ? "ramen"
     : airportLink || timetable
       ? "rail"
-      : wishlist.onMap()
+      : wishlist.onMap() || wishlist.onPocket()
         ? "saved"
         : ["saved", "rail", "info"].includes(hash)
           ? hash
@@ -192,11 +193,13 @@ function render() {
   if (view === "saved") railLive.render();
   document.title = timetable
     ? "列車時刻表｜東京冬旅"
-    : ramen
-      ? ramen.name + "・" + ramen.area + "｜東京冬旅"
-      : (view === "day"
-          ? days[current][0] + " " + days[current][2]
-          : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
+    : wishlist.onPocket()
+      ? "口袋名單｜東京冬旅"
+      : ramen
+        ? ramen.name + "・" + ramen.area + "｜東京冬旅"
+        : (view === "day"
+            ? days[current][0] + " " + days[current][2]
+            : tabs.find((t) => t[0] === view)[2]) + "｜東京冬旅";
   if (oshiageLink)
     openGuide("arrival", airportTrains.arrival.indexOf(oshiageOption));
   else if (keiseiLink) openGuide("arrival", 1);

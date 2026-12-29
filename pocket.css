@@ -1,0 +1,162 @@
+.ttLink.pocket-link {
+  margin-top: -10px;
+  background: #f4ecdf;
+}
+.pocket-link:hover {
+  background: #f0e1cc;
+}
+.pocket-total,
+.pocket-notice,
+.pocket-count {
+  color: var(--muted);
+  font-size: 14px;
+}
+.pocket-scope,
+.pocket-types {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.pocket-types {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pocket-types[hidden] {
+  display: none;
+}
+#pocket :is(select, input, [data-pocket]) {
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  padding: 7px 12px;
+  background: #fffefa;
+  color: var(--ink);
+  border: 1px solid #d2d7d7;
+  border-radius: 10px;
+}
+#pocket :is(select, input) {
+  width: 100%;
+  font-size: 16px;
+}
+#pocket [data-pocket] {
+  font-size: 15px;
+  font-weight: 600;
+}
+#pocket .pocket-types button {
+  padding-inline: 2px;
+  border-radius: 24px;
+}
+#pocket [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#pocket [aria-pressed="true"],
+#pocket [data-pocket].pocket-selected,
+#pocket .pocket-scope select:has(option:checked:not(:disabled)) {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+#pocket select option {
+  background: white;
+  color: var(--ink);
+}
+
+.pocket-count {
+  margin-top: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.pocket-notice {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.pocket-section > h3 {
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 10px;
+}
+.pocket-section > h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.pocket-section > h3 small {
+  color: var(--red);
+}
+.pocket-card {
+  padding: 16px 18px 12px;
+  margin-bottom: 12px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+}
+.pocket-card h4 {
+  margin-top: 6px;
+  line-height: 1.45;
+  font-size: 19px;
+}
+.pocket-card p {
+  margin-top: 3px;
+  font-size: 14px;
+}
+.pocket-card .pocket-area {
+  background: #e9eff2;
+  color: var(--blue);
+}
+.pocket-card .pocket-am {
+  background: #ffebc7;
+  color: #83460b;
+}
+.pocket-card .pocket-hours {
+  color: #7a4516;
+}
+.pocket-hours a {
+  font-weight: 600;
+  gap: 2px;
+  padding-block: 6px;
+}
+.pocket-card .actions {
+  margin-top: 10px;
+  gap: 5px 12px;
+}
+.pocket-card .actions :is(a, button) {
+  min-height: 42px;
+}
+.pocket-card .actions :last-child:is(button, a) {
+  margin-left: auto;
+}
+.pocket-saved {
+  color: #235542;
+}
+@media (max-width: 650px) {
+  .wish-main .wish-tabs {
+    gap: 8px 14px;
+    font-size: 14px;
+    justify-content: space-between;
+  }
+  .pocket-card {
+    padding: 13px 13px 10px;
+  }
+  .pocket-card h4 {
+    font-size: 18px;
+  }
+  .pocket-types,
+  .pocket-scope {
+    gap: 6px;
+  }
+  #pocket .pocket-scope select {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .wish-main .wish-tabs {
+    column-gap: 6px;
+  }
+  #pocket [data-pocket] {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+}

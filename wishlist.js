@@ -42,15 +42,15 @@ const wishlist = (() => {
   } catch {}
   function preset(id) {
     const s = shops.get(id);
-    if (s)
-      return {
-        name: s.name,
-        jp: s.jp,
-        area: s.area,
-        category: "拉麵",
-        address: s.address || duckAddress,
-        hours: s.hours,
-      };
+    if (!s) return pocket.preset(id);
+    return {
+      name: s.name,
+      jp: s.jp,
+      area: s.area,
+      category: "拉麵",
+      address: s.address || duckAddress,
+      hours: s.hours,
+    };
   }
   const places = () =>
     store.user
@@ -243,7 +243,9 @@ const wishlist = (() => {
   function onMap() {
     return mapView;
   }
+  const pocket = createPocket({ areas, places, planned, esc, dateOptions });
   function route(hash) {
+    pocket.route(hash);
     geo.destroy();
     mapView = /^saved-map(?:-[1-6])?$/.test(hash);
     if (mapView)
@@ -300,6 +302,9 @@ const wishlist = (() => {
     const user = store.user,
       all = places(),
       districts = [...new Set(all.map((r) => r.details.area).filter(Boolean))];
+    const tabs = `<div class="wish-tabs"><a class="${!onMap() && !pocket.active ? "selected" : ""}" href="#saved">想去清單 · ${all.length}</a><a class="${pocket.active ? "selected" : ""}" href="#pocket">口袋名單</a><a class="${onMap() ? "selected" : ""}" href="#saved-map">${icon("map", 16)}地圖</a></div>`;
+    if (pocket.active)
+      return `<div class="columns"><section class="wish-main"><div class="wish-heading"><h2>口袋名單</h2><span class="pocket-total">${pocketPlaces.length} 筆 · 自由瀏覽</span></div>${tabs}${pocket.page()}</section>${sidebar()}</div>`;
     const select = (id, title, opts, val) =>
       `<select id="${id}" aria-label="${title}">${option("", title, val)}${opts.map((o) => option(o, o, val)).join("")}</select>`;
     const status = user
@@ -310,7 +315,7 @@ const wishlist = (() => {
       <div class="wish-account">${status}</div>
       ${!user && !store.enabled ? '<p class="wish-hint">雲端收藏尚未啟用，原有書籤仍可在這台裝置查看。</p>' : ""}
       ${legacy.length ? `<div class="wish-hint">此裝置有 ${legacy.length} 筆舊書籤。${user ? action("import", "匯入此帳號", "", "go") : "登入後可選擇匯入。"}</div>` : ""}
-      <div class="wish-tabs"><a class="${onMap() ? "" : "selected"}" href="#saved">想去清單 · ${all.length}</a><a class="${onMap() ? "selected" : ""}" href="#saved-map">${icon("map", 16)}地圖</a></div>
+      ${tabs}
       ${
         !onMap() && all.length
           ? `<div class="wish-filters"><input type="search" id="wishQuery" placeholder="搜尋店名、地址、筆記" aria-label="搜尋收藏" value="${esc(query)}">
@@ -471,7 +476,7 @@ const wishlist = (() => {
     );
   }
   async function toggle(id, onlyAdd = false) {
-    if (!shops.has(id)) return;
+    if (!shops.has(id) && !pocketPlaces.some((p) => p.id === id)) return;
     try {
       if (!store.user) return signin({ id });
       const row = store.rows.find((r) => r.id === id);
@@ -552,6 +557,7 @@ const wishlist = (() => {
     else notify(message);
   }
   function start() {
+    pocket.start();
     document.addEventListener("click", (e) => {
       const button = e.target.closest("[data-w]");
       if (button) click(button.dataset.w, button.dataset.id).catch(report);
@@ -599,5 +605,16 @@ const wishlist = (() => {
     areas,
     sortTime,
   });
-  return { start, keys, toggle, page, timeline, nearby, route, mount, onMap };
+  return {
+    start,
+    keys,
+    toggle,
+    page,
+    timeline,
+    nearby,
+    route,
+    mount,
+    onMap,
+    onPocket: () => pocket.active,
+  };
 })();
