@@ -206,7 +206,8 @@ for (const p of data) {
   const m = info[p.id];
   for (const v of [m.photo, m.source])
     assert.equal(new URL(v).protocol, "https:");
-  assert.ok(m.credit);
+  assert.ok(m.credit && (m.kind || m.subject));
+  assert.ok(html.includes('data-pocket-photo="' + p.id + '"'));
   if (m.point) {
     const [lat, lon] = m.point;
     assert.ok(lat > 35 && lat < 36 && lon > 138 && lon < 140);

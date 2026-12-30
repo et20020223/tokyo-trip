@@ -231,6 +231,7 @@
 }
 .pocket-photo {
   display: flex;
+  cursor: zoom-in;
   width: 100%;
   aspect-ratio: 1.12;
   margin-bottom: 4px;
@@ -238,6 +239,28 @@
   position: relative;
   background: #f3eee2;
   border-radius: 10px;
+}
+.pocket-photo i {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #172f45bd;
+  color: white;
+}
+.pocket-photo img[hidden] + i {
+  display: none;
+}
+.pocket-viewer .photoCredit {
+  margin-top: 12px;
+}
+.pocket-viewer .photoStage[aria-pressed="false"] img {
+  max-height: 58dvh;
+  object-fit: contain;
 }
 .pocket-photo img {
   position: absolute;

@@ -323,13 +323,29 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
   function thumbnail(p) {
     const info = pocketInfo[p.id];
     if (!info?.photo) return "";
-    const label = info.kind || "圖片來源";
+    const label = info.kind || info.subject;
     const caption = esc(info.credit);
-    return `<figure class="pocket-figure"><a class="pocket-photo" href="${esc(info.source)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(p.name)} · ${label} · ${caption}">
-      <span>查看圖源 ↗</span>
-      <img src="${esc(info.photo)}" alt="${esc(p.name)}${info.kind || "代表圖"}" width="128" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-      ${info.kind ? `<strong>${info.kind}</strong>` : ""}
-    </a><figcaption>${ext(esc(info.source), caption)}</figcaption></figure>`;
+    return `<figure class="pocket-figure"><button type="button" class="pocket-photo" data-pocket-photo="${p.id}" aria-haspopup="dialog" aria-label="查看${esc(p.name)}的${esc(label)}大圖">
+      <span>查看照片</span>
+      <img src="${esc(info.photo)}" alt="${esc(p.name)}・${esc(label)}" width="128" height="112" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      ${info.kind ? `<strong>${info.kind}</strong>` : `<i>${icon("enlarge", 15)}</i>`}
+    </button><figcaption>${ext(esc(info.source), caption)}</figcaption></figure>`;
+  }
+  function openPocketPhoto(id) {
+    const p = pocketPlaces.find((entry) => entry.id === id);
+    const info = pocketInfo[id];
+    if (!p || !info?.photo) return;
+    const label = esc(info.kind || info.subject);
+    guide.innerHTML = `<div class="modalTop"><div><small>${esc(p.area)}・${label}</small>
+      <h2 id="routeTitle">${esc(p.name)}</h2></div><button data-close aria-label="關閉照片">${icon("x", 24)}</button></div>
+      <div class="inside photoViewer pocket-viewer">
+        <div class="photoScroll"><button type="button" class="photoStage" aria-label="放大照片" aria-pressed="false" data-zoom>
+          <img src="${esc(info.photo)}" alt="${esc(p.name)}・${label}" referrerpolicy="no-referrer">
+        </button></div>
+        <div class="photoCredit"><span>點照片縮放</span>${ext(esc(info.source), "圖源・" + esc(info.credit))}</div>
+      </div>`;
+    dialog.showModal();
+    dialog.scrollTop = 0;
   }
   function distanceLabel(p) {
     if (!distances) return "";
@@ -515,8 +531,9 @@ function createPocket({ areas, places, planned, esc, dateOptions }) {
       refresh();
     });
     main.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-pocket]");
+      const b = e.target.closest("[data-pocket], [data-pocket-photo]");
       if (!b) return;
+      if (b.dataset.pocketPhoto) return openPocketPhoto(b.dataset.pocketPhoto);
       switch (b.dataset.pocket) {
         case "open":
           onlyOpen = !onlyOpen;

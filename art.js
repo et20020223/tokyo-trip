@@ -1,4 +1,5 @@
 const paths = {
+  enlarge: '<circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6M7 10h6M10 7v6"/>',
   calendar:
     '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"/>',
   bowl: '<path d="M2 12h20c-1 5-4.7 8-10 8S3 17 2 12Zm7 9h6M6 12V7L21 2M6 8l16-2M9 12V8m3 4V8"/>',

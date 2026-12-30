@@ -368,6 +368,17 @@ document.addEventListener("click", async (e) => {
   const data = el.dataset;
   if (data.jump)
     guide.querySelector(data.jump).scrollIntoView({ block: "start" });
+  if ("zoom" in data) {
+    const zoom = el.getAttribute("aria-pressed") !== "true";
+    const box = el.getBoundingClientRect();
+    const scroll = el.parentElement;
+    const x = e.detail ? e.clientX - box.left : box.width / 2;
+    const y = e.detail ? e.clientY - box.top : box.height / 2;
+    el.setAttribute("aria-pressed", zoom);
+    el.setAttribute("aria-label", zoom ? "縮小照片" : "放大照片");
+    scroll.scrollLeft = zoom ? 2 * x - scroll.clientWidth / 2 : 0;
+    scroll.scrollTop = zoom ? 2 * y - scroll.clientHeight / 2 : 0;
+  }
   if (data.route) openGuide(data.route);
   if (data.trip !== undefined) {
     const idx = Number(

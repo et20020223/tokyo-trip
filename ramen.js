@@ -293,17 +293,6 @@ document.addEventListener("click", (e) => {
   if (!button) return;
   const d = button.dataset;
   if (d.photo !== undefined) openRamenPhoto(d.photo, d.kiosk === "1");
-  if ("zoom" in d) {
-    const zoom = button.getAttribute("aria-pressed") !== "true";
-    const box = button.getBoundingClientRect();
-    const scroll = button.parentElement;
-    const x = e.detail ? e.clientX - box.left : box.width / 2;
-    const y = e.detail ? e.clientY - box.top : box.height / 2;
-    button.setAttribute("aria-pressed", zoom);
-    button.setAttribute("aria-label", zoom ? "縮小照片" : "放大照片");
-    scroll.scrollLeft = zoom ? 2 * x - scroll.clientWidth / 2 : 0;
-    scroll.scrollTop = zoom ? 2 * y - scroll.clientHeight / 2 : 0;
-  }
   if (d.section)
     document.getElementById(d.section).scrollIntoView({ block: "start" });
   if ("ticket" in d) showTicket();
